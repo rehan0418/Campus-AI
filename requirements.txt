@@ -1,0 +1,12 @@
+streamlit>=1.35
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
+plotly>=5.22
+bcrypt>=4.1
+joblib>=1.4
+faker>=25.0
+reportlab>=4.2
+openpyxl>=3.1
+Pillow>=10.0
+python-dotenv>=1.0
