@@ -1,11 +1,14 @@
 import streamlit as st
 from recommendation_engine import generate_recommendations
-import streamlit as st
 from session import (
     is_logged_in,
     current_user,
     logout_user
 )
+
+# ----------------------------
+# Login Check
+# ----------------------------
 
 if not is_logged_in():
     st.warning("Please login first.")
@@ -17,7 +20,22 @@ if user["role"] != "student":
     st.error("Access Denied")
     st.stop()
 
+# ----------------------------
+# Page Config
+# ----------------------------
+
+st.set_page_config(
+    page_title="Skill Gap Analyzer",
+    page_icon="📊",
+    layout="wide"
+)
+
+st.title("📊 AI Skill Gap Analyzer")
+
+# ----------------------------
 # Sidebar
+# ----------------------------
+
 st.sidebar.success("Logged in as")
 st.sidebar.write(user["name"])
 st.sidebar.write(user["role"].upper())
@@ -25,17 +43,24 @@ st.sidebar.write(user["role"].upper())
 if st.sidebar.button("Logout"):
     logout_user()
     st.switch_page("pages/1_Login.py")
-st.set_page_config(
-    page_title="Skill Gap Analyzer",
-    page_icon="📊",
-    layout="wide"
+
+# ----------------------------
+# Student Inputs
+# ----------------------------
+
+cgpa = st.number_input(
+    "CGPA",
+    0.0,
+    10.0,
+    7.5
 )
 
-st.title("📊 Skill Gap Analyzer")
-
-st.write("Enter your latest details.")
-
-cgpa = st.number_input("CGPA", 0.0, 10.0, 7.5)
+attendance = st.slider(
+    "Attendance (%)",
+    0,
+    100,
+    80
+)
 
 communication_skill = st.slider(
     "Communication Skill",
@@ -51,7 +76,14 @@ programming_skill = st.slider(
     7
 )
 
-aptitude_score = st.slider(
+problem_solving = st.slider(
+    "Problem Solving Skill",
+    1,
+    10,
+    7
+)
+
+aptitude = st.slider(
     "Aptitude Score",
     0,
     100,
@@ -61,7 +93,7 @@ aptitude_score = st.slider(
 projects = st.number_input(
     "Projects",
     0,
-    10,
+    20,
     1
 )
 
@@ -73,14 +105,14 @@ internship = st.selectbox(
 certifications = st.number_input(
     "Certifications",
     0,
-    10,
+    20,
     0
 )
 
 hackathons = st.number_input(
     "Hackathons",
     0,
-    10,
+    20,
     0
 )
 
@@ -91,42 +123,56 @@ backlogs = st.number_input(
     0
 )
 
-if st.button("Analyze"):
+# ----------------------------
+# Analyze
+# ----------------------------
+
+if st.button("🔍 Analyze Skill Gap"):
 
     student = {
+
         "cgpa": cgpa,
+
+        "attendance": attendance,
+
         "communication_skill": communication_skill,
+
         "programming_skill": programming_skill,
-        "aptitude_score": aptitude_score,
+
+        "problem_solving": problem_solving,
+
+        "aptitude": aptitude,
+
         "projects": projects,
+
         "internship": internship,
+
         "certifications": certifications,
+
         "hackathons": hackathons,
+
         "backlogs": backlogs
     }
 
     recommendations = generate_recommendations(student)
 
+    st.divider()
+
     if recommendations:
 
-        st.subheader("Recommendations")
+        st.subheader("📋 Personalized Recommendations")
 
         for rec in recommendations:
 
             if rec["priority"] == "High":
-                st.error(
-                    f"🔴 {rec['title']}\n\n{rec['description']}"
-                )
+                st.error(f"🔴 **{rec['title']}**\n\n{rec['description']}")
 
             elif rec["priority"] == "Medium":
-                st.warning(
-                    f"🟠 {rec['title']}\n\n{rec['description']}"
-                )
+                st.warning(f"🟠 **{rec['title']}**\n\n{rec['description']}")
 
             else:
-                st.info(
-                    f"🔵 {rec['title']}\n\n{rec['description']}"
-                )
+                st.info(f"🔵 **{rec['title']}**\n\n{rec['description']}")
 
     else:
-        st.success("🎉 Excellent! No major skill gaps found.")
+
+        st.success("🎉 Congratulations! No major skill gaps were found.")

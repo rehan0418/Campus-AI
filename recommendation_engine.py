@@ -1,11 +1,13 @@
+# ==========================================
 # recommendation_engine.py
+# ==========================================
 
 def generate_recommendations(student):
 
     recommendations = []
 
     # Academic Performance
-    if student["cgpa"] < 7:
+    if student.get("cgpa", 0) < 7:
         recommendations.append({
             "title": "Improve Academics",
             "description": "Increase your CGPA above 7.5 by focusing on semester subjects.",
@@ -13,7 +15,7 @@ def generate_recommendations(student):
         })
 
     # Communication
-    if student["communication_skill"] < 6:
+    if student.get("communication_skill", 0) < 6:
         recommendations.append({
             "title": "Communication Skills",
             "description": "Practice English speaking, presentations and attend mock interviews.",
@@ -21,7 +23,7 @@ def generate_recommendations(student):
         })
 
     # Programming
-    if student["programming_skill"] < 6:
+    if student.get("programming_skill", 0) < 6:
         recommendations.append({
             "title": "Programming",
             "description": "Practice Python, Java or C++ daily on LeetCode and HackerRank.",
@@ -29,7 +31,7 @@ def generate_recommendations(student):
         })
 
     # Aptitude
-    if student["aptitude_score"] < 60:
+    if student.get("aptitude", 0) < 60:
         recommendations.append({
             "title": "Aptitude",
             "description": "Practice aptitude for at least 30 minutes every day.",
@@ -37,7 +39,7 @@ def generate_recommendations(student):
         })
 
     # Problem Solving
-    if student["problem_solving_skill"] < 6:
+    if student.get("problem_solving", 0) < 6:
         recommendations.append({
             "title": "Problem Solving",
             "description": "Solve coding challenges and improve logical thinking.",
@@ -45,7 +47,7 @@ def generate_recommendations(student):
         })
 
     # Projects
-    if student["projects"] == 0:
+    if student.get("projects", 0) == 0:
         recommendations.append({
             "title": "Projects",
             "description": "Build at least 2-3 real-world projects using Python or Web Development.",
@@ -53,7 +55,7 @@ def generate_recommendations(student):
         })
 
     # Internship
-    if student["internship"] == "No":
+    if student.get("internship", "No") == "No":
         recommendations.append({
             "title": "Internship",
             "description": "Complete at least one internship to gain practical experience.",
@@ -61,7 +63,7 @@ def generate_recommendations(student):
         })
 
     # Certifications
-    if student["certifications"] == 0:
+    if student.get("certifications", 0) == 0:
         recommendations.append({
             "title": "Certifications",
             "description": "Complete certifications from Coursera, NPTEL, Udemy or Google.",
@@ -69,7 +71,7 @@ def generate_recommendations(student):
         })
 
     # Hackathons
-    if student["hackathons"] == 0:
+    if student.get("hackathons", 0) == 0:
         recommendations.append({
             "title": "Hackathons",
             "description": "Participate in coding competitions and hackathons.",
@@ -77,7 +79,7 @@ def generate_recommendations(student):
         })
 
     # Backlogs
-    if student["backlogs"] > 0:
+    if student.get("backlogs", 0) > 0:
         recommendations.append({
             "title": "Backlogs",
             "description": "Clear all pending academic backlogs before placements.",
@@ -87,18 +89,18 @@ def generate_recommendations(student):
     return recommendations
 
 
-# ----------------------------------------------------
+# ==========================================
 # Career Recommendation
-# ----------------------------------------------------
+# ==========================================
 
 def recommend_career(student):
 
     careers = []
 
-    programming = student["programming_skill"]
-    communication = student["communication_skill"]
-    aptitude = student["aptitude_score"]
-    problem = student["problem_solving_skill"]
+    programming = student.get("programming_skill", 0)
+    communication = student.get("communication_skill", 0)
+    aptitude = student.get("aptitude", 0)
+    problem = student.get("problem_solving", 0)
 
     if programming >= 8 and problem >= 8:
         careers.append({
@@ -166,7 +168,7 @@ def recommend_career(student):
             ]
         })
 
-    if len(careers) == 0:
+    if not careers:
         careers.append({
             "role": "General IT Career",
             "skills": [
@@ -180,29 +182,28 @@ def recommend_career(student):
     return careers
 
 
-# ----------------------------------------------------
+# ==========================================
 # Career Score
-# ----------------------------------------------------
+# ==========================================
 
 def calculate_career_score(student):
 
     score = (
-        student["cgpa"] * 8 +
-        student["attendance"] * 0.20 +
-        student["programming_skill"] * 5 +
-        student["communication_skill"] * 5 +
-        student["problem_solving_skill"] * 5 +
-        student["aptitude_score"] * 0.15 +
-        student["projects"] * 3 +
-        student["certifications"] * 2 +
-        student["hackathons"] * 2
+        student.get("cgpa", 0) * 8 +
+        student.get("attendance", 0) * 0.20 +
+        student.get("programming_skill", 0) * 5 +
+        student.get("communication_skill", 0) * 5 +
+        student.get("problem_solving", 0) * 5 +
+        student.get("aptitude", 0) * 0.15 +
+        student.get("projects", 0) * 3 +
+        student.get("certifications", 0) * 2 +
+        student.get("hackathons", 0) * 2
     )
 
-    if student["internship"] == "Yes":
+    if student.get("internship", "No") == "Yes":
         score += 5
 
-    if student["backlogs"] > 0:
-        score -= student["backlogs"] * 5
+    score -= student.get("backlogs", 0) * 5
 
     score = max(0, min(round(score), 100))
 

@@ -116,15 +116,16 @@ st.subheader("🤖 Mock Interview Results")
 if interviews:
 
     interview_df = pd.DataFrame(
-        interviews,
-        columns=[
-            "Student ID",
-            "Track",
-            "Score",
-            "Feedback",
-            "Date"
-        ]
-    )
+    interviews,
+    columns=[
+        "Student Name",
+        "Student ID",
+        "Track",
+        "Score",
+        "Feedback",
+        "Interview Date"
+    ]
+)
 
     st.dataframe(
         interview_df,

@@ -1,7 +1,10 @@
 import sqlite3
 import os
 
-# Create database folder automatically
+# ===============================
+# Database Configuration
+# ===============================
+
 os.makedirs("database", exist_ok=True)
 
 DB_NAME = "database/campus.db"
@@ -11,23 +14,28 @@ def connect_db():
     return sqlite3.connect(DB_NAME)
 
 
+# ===============================
+# Initialize Database
+# ===============================
+
 def init_db():
+
     conn = connect_db()
     cursor = conn.cursor()
 
-    # ---------------- USERS ----------------
+    # Users Table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS users(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT,
-        email TEXT UNIQUE,
-        password TEXT,
-        role TEXT,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        role TEXT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """)
 
-    # ---------------- STUDENTS ----------------
+    # Student Details
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS students(
         student_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,7 +56,7 @@ def init_db():
     )
     """)
 
-    # ---------------- PREDICTIONS ----------------
+    # Placement Predictions
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS predictions(
         prediction_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -61,7 +69,7 @@ def init_db():
     )
     """)
 
-    # ---------------- RECOMMENDATIONS ----------------
+    # Recommendations
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS recommendations(
         recommendation_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,7 +80,7 @@ def init_db():
     )
     """)
 
-    # ---------------- MOCK INTERVIEWS ----------------
+    # Mock Interviews
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS mock_interviews(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -90,7 +98,9 @@ def init_db():
     conn.close()
 
 
-# ---------------- SAVE PREDICTION ----------------
+# ===============================
+# Prediction Functions
+# ===============================
 
 def save_prediction(student_id, probability, status, career_score, role):
 
@@ -98,11 +108,14 @@ def save_prediction(student_id, probability, status, career_score, role):
     cursor = conn.cursor()
 
     cursor.execute("""
-    INSERT INTO predictions
-    (student_id, placement_probability,
-     placement_status, career_score,
-     recommended_role)
-    VALUES (?,?,?,?,?)
+    INSERT INTO predictions(
+        student_id,
+        placement_probability,
+        placement_status,
+        career_score,
+        recommended_role
+    )
+    VALUES(?,?,?,?,?)
     """, (
         student_id,
         probability,
@@ -114,8 +127,6 @@ def save_prediction(student_id, probability, status, career_score, role):
     conn.commit()
     conn.close()
 
-
-# ---------------- GET PREDICTIONS ----------------
 
 def get_predictions(student_id):
 
@@ -139,134 +150,41 @@ def get_predictions(student_id):
     return data
 
 
-# ---------------- SAVE MOCK INTERVIEW ----------------
-
-def save_mock_interview(student_id, track, score,
-                        strengths, weaknesses, feedback):
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    INSERT INTO mock_interviews
-    (student_id, track, score,
-     strengths, weaknesses, feedback)
-    VALUES (?,?,?,?,?,?)
-    """, (
-        student_id,
-        track,
-        score,
-        strengths,
-        weaknesses,
-        feedback
-    ))
-
-    conn.commit()
-    conn.close()
-
-
-# ---------------- GET MOCK INTERVIEWS ----------------
-
-def get_mock_interviews(student_id):
+def get_latest_prediction(student_id):
 
     conn = connect_db()
     cursor = conn.cursor()
 
     cursor.execute("""
     SELECT
-        track,
-        score,
-        feedback,
-        interview_date
-    FROM mock_interviews
+        placement_probability,
+        placement_status,
+        career_score,
+        recommended_role
+    FROM predictions
     WHERE student_id=?
-    ORDER BY interview_date DESC
+    ORDER BY created_at DESC
+    LIMIT 1
     """, (student_id,))
 
-    data = cursor.fetchall()
+    row = cursor.fetchone()
 
     conn.close()
 
-    return data
-def get_all_students():
+    if row:
 
-    conn = connect_db()
-    cursor = conn.cursor()
+        return {
+            "placement_probability": row[0],
+            "placement_status": row[1],
+            "career_score": row[2],
+            "recommended_role": row[3]
+        }
 
-    cursor.execute("""
-    SELECT
-        id,
-        name,
-        email,
-        role
-    FROM users
-    WHERE role='student'
-    """)
-
-    data = cursor.fetchall()
-
-    conn.close()
-
-    return data
+    return None
 
 
 def get_prediction_statistics():
 
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT
-        COUNT(*),
-        AVG(career_score),
-        AVG(placement_probability)
-    FROM predictions
-    """)
-
-    data = cursor.fetchone()
-
-    conn.close()
-
-    return data
-
-
-def get_all_mock_interviews():
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT
-        student_id,
-        track,
-        score,
-        feedback,
-        interview_date
-    FROM mock_interviews
-    ORDER BY interview_date DESC
-    """)
-
-    data = cursor.fetchall()
-
-    conn.close()
-
-    return data
-def get_all_students():
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT id, name, email, role
-    FROM users
-    WHERE role='student'
-    """)
-
-    data = cursor.fetchall()
-    conn.close()
-    return data
-
-
-def get_prediction_statistics():
     conn = connect_db()
     cursor = conn.cursor()
 
@@ -281,145 +199,8 @@ def get_prediction_statistics():
     stats = cursor.fetchone()
 
     conn.close()
+
     return stats
-
-
-def get_all_mock_interviews():
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT
-        student_id,
-        track,
-        score,
-        feedback,
-        interview_date
-    FROM mock_interviews
-    ORDER BY interview_date DESC
-    """)
-
-    data = cursor.fetchall()
-
-    conn.close()
-    return data
-def count_students():
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT COUNT(*)
-    FROM users
-    WHERE role='student'
-    """)
-
-    total = cursor.fetchone()[0]
-
-    conn.close()
-
-    return total
-
-
-def count_faculty():
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT COUNT(*)
-    FROM users
-    WHERE role='faculty'
-    """)
-
-    total = cursor.fetchone()[0]
-
-    conn.close()
-
-    return total
-
-
-def count_predictions():
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT COUNT(*)
-    FROM predictions
-    """)
-
-    total = cursor.fetchone()[0]
-
-    conn.close()
-
-    return total
-
-
-def average_career_score():
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT AVG(career_score)
-    FROM predictions
-    """)
-
-    score = cursor.fetchone()[0]
-
-    conn.close()
-
-    return score if score else 0
-
-# ===============================
-# Analytics Functions
-# ===============================
-
-def get_dashboard_counts():
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    # Total Students
-    cursor.execute("""
-    SELECT COUNT(*)
-    FROM users
-    WHERE role='student'
-    """)
-    students = cursor.fetchone()[0]
-
-    # Total Faculty
-    cursor.execute("""
-    SELECT COUNT(*)
-    FROM users
-    WHERE role='faculty'
-    """)
-    faculty = cursor.fetchone()[0]
-
-    # Total Admin
-    cursor.execute("""
-    SELECT COUNT(*)
-    FROM users
-    WHERE role='admin'
-    """)
-    admin = cursor.fetchone()[0]
-
-    # Total Predictions
-    cursor.execute("""
-    SELECT COUNT(*)
-    FROM predictions
-    """)
-    predictions = cursor.fetchone()[0]
-
-    conn.close()
-
-    return {
-        "students": students,
-        "faculty": faculty,
-        "admin": admin,
-        "predictions": predictions
-    }
 
 
 def get_prediction_data():
@@ -444,42 +225,6 @@ def get_prediction_data():
 
     return data
 
-def get_latest_prediction(student_id):
-
-    conn = connect_db()
-    cursor = conn.cursor()
-
-    cursor.execute("""
-    SELECT
-        placement_probability,
-        placement_status,
-        career_score,
-        recommended_role
-    FROM predictions
-    WHERE student_id=?
-    ORDER BY created_at DESC
-    LIMIT 1
-    """,(student_id,))
-
-    row = cursor.fetchone()
-
-    conn.close()
-
-    if row:
-
-        return {
-
-            "placement_probability": row[0],
-
-            "placement_status": row[1],
-
-            "career_score": row[2],
-
-            "recommended_role": row[3]
-
-        }
-
-    return None
 
 def get_all_predictions():
 
@@ -508,6 +253,63 @@ def get_all_predictions():
 
     return data
 
+
+# ===============================
+# Mock Interview Functions
+# ===============================
+
+def save_mock_interview(student_id, track, score,
+                        strengths, weaknesses, feedback):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    INSERT INTO mock_interviews(
+        student_id,
+        track,
+        score,
+        strengths,
+        weaknesses,
+        feedback
+    )
+    VALUES(?,?,?,?,?,?)
+    """, (
+        student_id,
+        track,
+        score,
+        strengths,
+        weaknesses,
+        feedback
+    ))
+
+    conn.commit()
+    conn.close()
+
+
+def get_mock_interviews(student_id):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        track,
+        score,
+        feedback,
+        interview_date
+    FROM mock_interviews
+    WHERE student_id=?
+    ORDER BY interview_date DESC
+    """, (student_id,))
+
+    data = cursor.fetchall()
+
+    conn.close()
+
+    return data
+
+
 def get_all_mock_interviews():
 
     conn = connect_db()
@@ -524,7 +326,7 @@ def get_all_mock_interviews():
     FROM mock_interviews
     JOIN users
     ON users.id = mock_interviews.student_id
-    ORDER BY interview_date DESC
+    ORDER BY mock_interviews.interview_date DESC
     """)
 
     data = cursor.fetchall()
@@ -533,6 +335,121 @@ def get_all_mock_interviews():
 
     return data
 
+
+# ===============================
+# Student Functions
+# ===============================
+
+def get_all_students():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        id,
+        name,
+        email,
+        role
+    FROM users
+    WHERE role='student'
+    """)
+
+    students = cursor.fetchall()
+
+    conn.close()
+
+    return students
+
+
+# ===============================
+# Dashboard Statistics
+# ===============================
+
+def count_students():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM users WHERE role='student'")
+
+    total = cursor.fetchone()[0]
+
+    conn.close()
+
+    return total
+
+
+def count_faculty():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM users WHERE role='faculty'")
+
+    total = cursor.fetchone()[0]
+
+    conn.close()
+
+    return total
+
+
+def count_predictions():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM predictions")
+
+    total = cursor.fetchone()[0]
+
+    conn.close()
+
+    return total
+
+
+def average_career_score():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT AVG(career_score) FROM predictions")
+
+    score = cursor.fetchone()[0]
+
+    conn.close()
+
+    return score if score else 0
+
+
+def get_dashboard_counts():
+
+    return {
+        "students": count_students(),
+        "faculty": count_faculty(),
+        "admin": count_admins(),
+        "predictions": count_predictions()
+    }
+
+
+def count_admins():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM users WHERE role='admin'")
+
+    total = cursor.fetchone()[0]
+
+    conn.close()
+
+    return total
+
+
+# ===============================
+# Main
+# ===============================
+
 if __name__ == "__main__":
     init_db()
-    print("Database Created Successfully")
+    print("✅ Database Initialized Successfully")
