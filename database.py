@@ -94,10 +94,30 @@ def init_db():
     )
     """)
 
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS chatbot_history(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER,
+        question TEXT,
+        answer TEXT,
+       chat_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+    
+        # Chat History
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS chatbot_history(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER,
+        question TEXT,
+        answer TEXT,
+         chat_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
     conn.commit()
     conn.close()
-
-
+    
 # ===============================
 # Prediction Functions
 # ===============================
@@ -286,6 +306,35 @@ def save_mock_interview(student_id, track, score,
     conn.commit()
     conn.close()
 
+# =====================================
+# Get Latest Mock Interview Result
+# =====================================
+
+def get_latest_mock_interview(student_id):
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            track,
+            score,
+            strengths,
+            weaknesses,
+            feedback,
+            interview_date
+        FROM mock_interviews
+        WHERE student_id = ?
+        ORDER BY id DESC
+        LIMIT 1
+    """, (student_id,))
+
+    result = cursor.fetchone()
+
+    conn.close()
+
+    return result
+
 
 def get_mock_interviews(student_id):
 
@@ -325,7 +374,7 @@ def get_all_mock_interviews():
         mock_interviews.interview_date
     FROM mock_interviews
     JOIN users
-    ON users.id = mock_interviews.student_id
+        ON users.id = mock_interviews.student_id
     ORDER BY mock_interviews.interview_date DESC
     """)
 
@@ -445,7 +494,575 @@ def count_admins():
 
     return total
 
+# ======================================
+# Chatbot Functions
+# ======================================
 
+def save_chat(student_id, question, answer):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    INSERT INTO chatbot_history
+    (student_id, question, answer)
+    VALUES(?,?,?)
+    """, (
+        student_id,
+        question,
+        answer
+    ))
+
+    conn.commit()
+    conn.close()
+
+
+def get_chat_history(student_id):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        question,
+        answer,
+        chat_date
+    FROM chatbot_history
+    WHERE student_id=?
+    ORDER BY chat_date DESC
+    """, (student_id,))
+
+    data = cursor.fetchall()
+
+    conn.close()
+
+    return data
+
+
+def get_all_chat_history():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        users.name,
+        chatbot_history.question,
+        chatbot_history.answer,
+        chatbot_history.chat_date
+    FROM chatbot_history
+    JOIN users
+    ON users.id = chatbot_history.student_id
+    ORDER BY chatbot_history.chat_date DESC
+    """)
+
+    data = cursor.fetchall()
+
+    conn.close()
+
+    return data
+
+
+def get_all_chat_history():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        users.name,
+        chatbot_history.question,
+        chatbot_history.answer,
+        chatbot_history.chat_date
+    FROM chatbot_history
+    JOIN users
+    ON users.id = chatbot_history.student_id
+    ORDER BY chatbot_history.chat_date DESC
+    """)
+
+    data = cursor.fetchall()
+
+    conn.close()
+
+    return data
+
+def get_student_profile(user_id):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        student_id,
+        branch,
+        semester,
+        cgpa,
+        attendance,
+        backlogs,
+        programming_skill,
+        communication_skill,
+        aptitude,
+        problem_solving,
+        projects,
+        internship,
+        certifications,
+        hackathons
+    FROM students
+    WHERE user_id=?
+    LIMIT 1
+    """, (user_id,))
+
+    row = cursor.fetchone()
+
+    conn.close()
+
+    if row:
+        return {
+            "student_id": row[0],
+            "branch": row[1],
+            "semester": row[2],
+            "cgpa": row[3],
+            "attendance": row[4],
+            "backlogs": row[5],
+            "programming_skill": row[6],
+            "communication_skill": row[7],
+            "aptitude": row[8],
+            "problem_solving": row[9],
+            "projects": row[10],
+            "internship": row[11],
+            "certifications": row[12],
+            "hackathons": row[13]
+        }
+
+    return None
+
+# ===============================
+# Student Leaderboard
+# ===============================
+
+def get_student_leaderboard():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        users.id,
+        users.name,
+        COALESCE(MAX(predictions.career_score), 0),
+        COALESCE(MAX(predictions.placement_probability), 0),
+        COALESCE(MAX(mock_interviews.score), 0)
+
+    FROM users
+
+    LEFT JOIN predictions
+        ON users.id = predictions.student_id
+
+    LEFT JOIN mock_interviews
+        ON users.id = mock_interviews.student_id
+
+    WHERE users.role = 'student'
+
+    GROUP BY users.id, users.name
+    """)
+
+    rows = cursor.fetchall()
+
+    conn.close()
+
+    leaderboard = []
+
+    for row in rows:
+
+        student_id = row[0]
+        name = row[1]
+
+        career_score = float(row[2] or 0)
+        placement_probability = float(row[3] or 0)
+        mock_score = float(row[4] or 0)
+
+        overall_score = (
+            career_score * 0.40
+            + mock_score * 0.30
+            + placement_probability * 0.30
+        )
+
+        leaderboard.append({
+            "student_id": student_id,
+            "name": name,
+            "career_score": round(career_score, 1),
+            "mock_score": round(mock_score, 1),
+            "placement_probability": round(
+                placement_probability, 1
+            ),
+            "overall_score": round(
+                overall_score, 1
+            )
+        })
+
+    leaderboard.sort(
+        key=lambda x: x["overall_score"],
+        reverse=True
+    )
+
+    for rank, student in enumerate(
+        leaderboard,
+        start=1
+    ):
+        student["rank"] = rank
+
+    return leaderboard
+
+def save_aptitude_result(
+    student_id,
+    score,
+    total_questions,
+    percentage,
+    correct_answers,
+    wrong_answers,
+    performance
+):
+
+    conn = sqlite3.connect(DB_NAME)
+
+    cursor = conn.cursor()
+
+    # Create table if it does not exist
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS aptitude_results(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER,
+        score INTEGER,
+        total_questions INTEGER,
+        percentage REAL,
+        correct_answers INTEGER,
+        wrong_answers INTEGER,
+        performance TEXT,
+        test_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
+    # Save result
+    cursor.execute("""
+    INSERT INTO aptitude_results(
+        student_id,
+        score,
+        total_questions,
+        percentage,
+        correct_answers,
+        wrong_answers,
+        performance
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (
+        student_id,
+        score,
+        total_questions,
+        percentage,
+        correct_answers,
+        wrong_answers,
+        performance
+    ))
+
+    conn.commit()
+    conn.close()
+
+# =====================================
+# Get Latest Aptitude Result
+# =====================================
+
+def get_latest_aptitude_result(student_id):
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            score,
+            total_questions,
+            percentage,
+            correct_answers,
+            wrong_answers,
+            performance,
+            test_date
+        FROM aptitude_results
+        WHERE student_id = ?
+        ORDER BY id DESC
+        LIMIT 1
+    """, (student_id,))
+
+    result = cursor.fetchone()
+
+    conn.close()
+
+    return result
+
+def get_aptitude_history(student_id):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            id,
+            score,
+            total_questions,
+            percentage,
+            correct_answers,
+            wrong_answers,
+            performance,
+            test_date
+        FROM aptitude_results
+        WHERE student_id = ?
+        ORDER BY id DESC
+    """, (student_id,))
+
+    results = cursor.fetchall()
+
+    conn.close()
+
+    return results
+
+def get_student_profile(user_id):
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            cgpa,
+            attendance,
+            backlogs,
+            programming_skill,
+            communication_skill,
+            aptitude,
+            problem_solving
+        FROM students
+        WHERE user_id = ?
+    """, (user_id,))
+
+    result = cursor.fetchone()
+
+    conn.close()
+
+    if result is None:
+        return None
+
+    return {
+        "cgpa": result[0],
+        "attendance": result[1],
+        "backlogs": result[2],
+        "programming_skill": result[3],
+        "communication_skill": result[4],
+        "aptitude": result[5],
+        "problem_solving": result[6]
+    }
+
+def update_student_profile(
+    user_id,
+    cgpa,
+    attendance,
+    backlogs,
+    programming_skill,
+    communication_skill,
+    aptitude,
+    problem_solving,
+    projects,
+    internship,
+    certifications,
+    hackathons
+):
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE students
+        SET
+            cgpa = ?,
+            attendance = ?,
+            backlogs = ?,
+            programming_skill = ?,
+            communication_skill = ?,
+            aptitude = ?,
+            problem_solving = ?,
+            projects = ?,
+            internship = ?,
+            certifications = ?,
+            hackathons = ?
+        WHERE user_id = ?
+    """, (
+        cgpa,
+        attendance,
+        backlogs,
+        programming_skill,
+        communication_skill,
+        aptitude,
+        problem_solving,
+        projects,
+        internship,
+        certifications,
+        hackathons,
+        user_id
+    ))
+
+    conn.commit()
+    conn.close()
+
+# =====================================
+# Certificate Eligibility
+# =====================================
+
+def get_student_mock_interview_count(student_id):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM mock_interviews
+        WHERE student_id = ?
+    """, (student_id,))
+
+    result = cursor.fetchone()
+
+    conn.close()
+
+    return result[0] if result else 0
+
+
+def get_student_aptitude_count(student_id):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM aptitude_results
+        WHERE student_id = ?
+    """, (student_id,))
+
+    result = cursor.fetchone()
+
+    conn.close()
+
+    return result[0] if result else 0
+
+# =====================================
+# Certificate Database
+# =====================================
+
+def create_certificates_table():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS certificates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_id INTEGER NOT NULL,
+            certificate_type TEXT NOT NULL,
+            score REAL,
+            track TEXT,
+            certificate_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+create_certificates_table()
+
+
+# =====================================
+# Save Certificate
+# =====================================
+
+def save_certificate(
+    student_id,
+    certificate_type,
+    score,
+    track
+):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO certificates (
+            student_id,
+            certificate_type,
+            score,
+            track
+        )
+        VALUES (?, ?, ?, ?)
+    """, (
+        student_id,
+        certificate_type,
+        score,
+        track
+    ))
+
+    conn.commit()
+    conn.close()
+
+
+# =====================================
+# Get Student Certificates
+# =====================================
+
+def get_student_certificates(student_id):
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            id,
+            certificate_type,
+            score,
+            track,
+            certificate_date
+        FROM certificates
+        WHERE student_id = ?
+        ORDER BY id DESC
+    """, (student_id,))
+
+    results = cursor.fetchall()
+
+    conn.close()
+
+    return results
+
+
+# =====================================
+# Get All Certificates
+# =====================================
+
+def get_all_certificates():
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            certificates.id,
+            certificates.student_id,
+            users.name,
+            users.email,
+            certificates.certificate_type,
+            certificates.score,
+            certificates.track,
+            certificates.certificate_date
+        FROM certificates
+        JOIN users
+        ON certificates.student_id = users.id
+        ORDER BY certificates.id DESC
+    """)
+
+    results = cursor.fetchall()
+
+    conn.close()
+
+    return results
 # ===============================
 # Main
 # ===============================
