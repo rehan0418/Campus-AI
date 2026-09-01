@@ -12,3 +12,4 @@ Pillow>=10.0
 python-dotenv>=1.0
 PyMuPDF
 Flask>=3.0
+gunicorn>=21.2
