@@ -10,4 +10,5 @@ reportlab>=4.2
 openpyxl>=3.1
 Pillow>=10.0
 python-dotenv>=1.0
-PyMuPDF 
+PyMuPDF
+Flask>=3.0

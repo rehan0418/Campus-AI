@@ -111,7 +111,7 @@ def analyze_resume(text):
             education.append(edu)
 
     # -----------------------------
-    # Projects & Internship
+    # Projects & Internship / Work Experience
     # -----------------------------
 
     project_found = (
@@ -119,8 +119,20 @@ def analyze_resume(text):
         "projects" in text
     )
 
-    internship_found = (
-        "internship" in text
+    EXPERIENCE_KEYWORDS = [
+        "internship",
+        "intern",
+        "work experience",
+        "professional experience",
+        "industry experience",
+        "employment history",
+        "work history",
+        "trainee",
+        "job experience"
+    ]
+
+    internship_found = any(
+        keyword in text for keyword in EXPERIENCE_KEYWORDS
     )
 
     # -----------------------------

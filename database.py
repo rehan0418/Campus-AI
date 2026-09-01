@@ -822,40 +822,7 @@ def get_aptitude_history(student_id):
 
     return results
 
-def get_student_profile(user_id):
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT
-            cgpa,
-            attendance,
-            backlogs,
-            programming_skill,
-            communication_skill,
-            aptitude,
-            problem_solving
-        FROM students
-        WHERE user_id = ?
-    """, (user_id,))
-
-    result = cursor.fetchone()
-
-    conn.close()
-
-    if result is None:
-        return None
-
-    return {
-        "cgpa": result[0],
-        "attendance": result[1],
-        "backlogs": result[2],
-        "programming_skill": result[3],
-        "communication_skill": result[4],
-        "aptitude": result[5],
-        "problem_solving": result[6]
-    }
 
 def update_student_profile(
     user_id,
@@ -871,39 +838,96 @@ def update_student_profile(
     certifications,
     hackathons
 ):
-
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
 
-    cursor.execute("""
-        UPDATE students
-        SET
-            cgpa = ?,
-            attendance = ?,
-            backlogs = ?,
-            programming_skill = ?,
-            communication_skill = ?,
-            aptitude = ?,
-            problem_solving = ?,
-            projects = ?,
-            internship = ?,
-            certifications = ?,
-            hackathons = ?
+    # Check whether a profile already exists
+    cursor.execute(
+        """
+        SELECT student_id
+        FROM students
         WHERE user_id = ?
-    """, (
-        cgpa,
-        attendance,
-        backlogs,
-        programming_skill,
-        communication_skill,
-        aptitude,
-        problem_solving,
-        projects,
-        internship,
-        certifications,
-        hackathons,
-        user_id
-    ))
+        LIMIT 1
+        """,
+        (user_id,)
+    )
+
+    existing = cursor.fetchone()
+
+    if existing:
+        # ---------------------------------
+        # Update existing profile
+        # ---------------------------------
+        cursor.execute(
+            """
+            UPDATE students
+            SET
+                cgpa = ?,
+                attendance = ?,
+                backlogs = ?,
+                programming_skill = ?,
+                communication_skill = ?,
+                aptitude = ?,
+                problem_solving = ?,
+                projects = ?,
+                internship = ?,
+                certifications = ?,
+                hackathons = ?
+            WHERE user_id = ?
+            """,
+            (
+                cgpa,
+                attendance,
+                backlogs,
+                programming_skill,
+                communication_skill,
+                aptitude,
+                problem_solving,
+                projects,
+                internship,
+                certifications,
+                hackathons,
+                user_id
+            )
+        )
+
+    else:
+        # ---------------------------------
+        # Create new profile
+        # ---------------------------------
+        cursor.execute(
+            """
+            INSERT INTO students (
+                user_id,
+                cgpa,
+                attendance,
+                backlogs,
+                programming_skill,
+                communication_skill,
+                aptitude,
+                problem_solving,
+                projects,
+                internship,
+                certifications,
+                hackathons
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user_id,
+                cgpa,
+                attendance,
+                backlogs,
+                programming_skill,
+                communication_skill,
+                aptitude,
+                problem_solving,
+                projects,
+                internship,
+                certifications,
+                hackathons
+            )
+        )
 
     conn.commit()
     conn.close()

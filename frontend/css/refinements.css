@@ -1,0 +1,580 @@
+/* === Emerald & Teal Color System (black dark-forward, Musify-style) === */
+/* === Emerald & Teal Color System (black dark-forward, Musify-style) === */
+:root {
+  --color-primary: #0E9F6E;
+  --color-primary-hover: #057A55;
+  --color-primary-light: #E6F7F1;
+  --color-accent: #0891B2;
+  --color-success: #15803D;
+  --color-success-bg: #ECFDF5;
+  --color-warning: #B45309;
+  --color-warning-bg: #FFFBEB;
+  --color-danger: #B91C1C;
+  --color-danger-bg: #FEF2F2;
+  --color-info: #6D28D9;
+  --color-info-bg: #F3E8FF;
+  
+}
+
+[data-theme='dark'] {
+  --color-primary: #34D399;
+  --color-primary-hover: #6EE7B7;
+  --color-primary-light: #0F2A22;
+  --color-accent: #22D3EE;
+
+  /* True-black surfaces instead of navy */
+  --bg-page: #000000;
+  --bg-surface: #0A0A0A;
+  --bg-surface-alt: #151515;
+  --border-subtle: #262626;
+  --text-primary: #F5F5F5;
+  --text-secondary: #A3A3A3;
+  --text-muted: #6B6B6B;
+  --shadow-sm: 0 4px 18px #00000060;
+  --shadow-md: 0 10px 28px #00000070;
+  --shadow-lg: 0 20px 55px #00000090;
+}
+
+/* === Navigation === */
+.nav-item {
+  border-left: 3px solid transparent;
+}
+
+.nav-item.active {
+  border-left-color: var(--color-primary);
+}
+
+.hero {
+  background:
+    radial-gradient(circle at 10% 5%, color-mix(in srgb, var(--color-primary) 24%, transparent), transparent 32%),
+    radial-gradient(circle at 88% 20%, color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 30%);
+}
+
+[data-theme='dark'] .hero {
+  background:
+    radial-gradient(circle at 10% 5%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 38%),
+    radial-gradient(circle at 88% 20%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 34%),
+    var(--bg-page);
+}
+
+.podium .card:first-child {
+  background: linear-gradient(145deg, var(--color-primary), var(--color-accent));
+}
+
+.certificate h2 {
+  color: var(--color-primary);
+}
+
+.sidebar nav {
+  scrollbar-gutter: stable;
+}
+
+.nav-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-surface);
+  padding-top: 10px;
+}
+
+/* === Segmented Role Control === */
+.role-control {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-alt);
+}
+
+.role-option {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: .75rem;
+  font-weight: 600;
+  transition: background .18s ease-out, color .18s ease-out, transform .12s ease-out;
+}
+
+.role-option:hover {
+  color: var(--color-primary);
+}
+
+.role-option.active {
+  background: var(--color-primary);
+  color: #fff;
+  transform: scale(1.02);
+}
+
+/* === Accessibility & Loading === */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.skeleton {
+  min-height: 120px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(90deg, var(--bg-surface-alt) 25%, var(--border-subtle) 50%, var(--bg-surface-alt) 75%);
+  background-size: 200% 100%;
+  animation: campusai-skeleton 1.25s infinite linear;
+}
+
+@keyframes campusai-skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* === Responsive Tables === */
+.table-wrap {
+  position: relative;
+  box-shadow: inset -12px 0 12px -14px var(--text-muted);
+}
+
+/* === Conversation History === */
+.conversation-row {
+  cursor: pointer;
+}
+
+.conversation-row td:first-child {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.conversation-row:hover td {
+  background: var(--color-primary-light);
+}
+
+.conversation-modal {
+  width: min(760px, 100%);
+}
+
+.conversation-modal .messages {
+  max-height: 55vh;
+  margin: 20px -24px -24px;
+}
+
+.conversation-meta {
+  color: var(--text-muted);
+  font-size: .8rem;
+}
+
+/* === Motion and Loading Feedback === */
+body,
+.card,
+.sidebar,
+.nav-item,
+input,
+select,
+textarea,
+button {
+  transition: background-color .25s ease-out, color .25s ease-out, border-color .25s ease-out, box-shadow .2s ease-out, transform .15s ease-out;
+}
+
+.app-loading {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  background: var(--bg-page);
+  transition: opacity .2s ease-out, visibility .2s ease-out;
+}
+
+.app-loading.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.app-loading-mark {
+  color: var(--text-primary);
+  font: 700 1.5rem Lexend, sans-serif;
+  animation: campusai-pulse 1.2s ease-in-out infinite;
+}
+
+.app-loading-line {
+  width: 140px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+}
+
+.app-loading-line::after {
+  display: block;
+  width: 45%;
+  height: 100%;
+  content: '';
+  border-radius: inherit;
+  background: var(--color-primary);
+  animation: campusai-loading-line .9s ease-in-out infinite alternate;
+}
+
+.content {
+  animation: campusai-page-in .2s ease-out both;
+}
+
+.topbar h1 {
+  animation: campusai-title-in .2s .04s ease-out both;
+}
+
+.topbar p {
+  animation: campusai-title-in .2s .09s ease-out both;
+}
+
+.grid > .card,
+.feature-grid > .card {
+  animation: campusai-card-in .25s ease-out both;
+}
+
+.grid > .card:nth-child(2),
+.feature-grid > .card:nth-child(2) {
+  animation-delay: .04s;
+}
+
+.grid > .card:nth-child(3),
+.feature-grid > .card:nth-child(3) {
+  animation-delay: .08s;
+}
+
+.grid > .card:nth-child(4),
+.feature-grid > .card:nth-child(4) {
+  animation-delay: .12s;
+}
+
+.btn:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.btn.is-loading {
+  cursor: wait;
+  opacity: .72;
+}
+
+.btn.is-loading::before {
+  width: 14px;
+  height: 14px;
+  content: '';
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: campusai-spin .65s linear infinite;
+}
+
+.metric-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.progress > span {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .65s cubic-bezier(.2, .8, .2, 1);
+}
+
+.progress.is-animated > span {
+  transform: scaleX(1);
+}
+
+.gauge {
+  animation: campusai-gauge-in .55s ease-out both;
+}
+
+#predictionResult > .card,
+#toolResult > .card,
+#eligibilityResult > .card,
+#resumeResult > .card,
+#aptResult > .card {
+  animation: campusai-result-in .35s ease-out both;
+}
+
+.message.me {
+  animation: campusai-message-right .2s ease-out both;
+}
+
+.message.bot {
+  animation: campusai-message-left .2s ease-out both;
+}
+
+.conversation-row {
+  animation: campusai-row-in .25s ease-out both;
+}
+
+.toast {
+  overflow: hidden;
+}
+
+.toast::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  content: '';
+  background: currentColor;
+  transform-origin: left;
+  animation: campusai-toast-countdown 4s linear forwards;
+}
+
+.modal-backdrop {
+  animation: campusai-backdrop-in .2s ease-out both;
+}
+
+.modal {
+  animation: campusai-modal-in .2s ease-out both;
+}
+
+.field:focus-within label {
+  color: var(--color-primary);
+}
+
+.range-row .pill {
+  transition: transform .15s ease-out;
+}
+
+.range-row:focus-within .pill {
+  transform: scale(1.08);
+}
+
+/* === Extra ambient motion (dark/black theme) === */
+.brand,
+.eyebrow {
+  will-change: transform;
+}
+
+.sidebar,
+.card,
+.public-nav {
+  will-change: transform;
+}
+
+[data-theme='dark'] ::selection {
+  background: var(--color-primary);
+  color: #000;
+}
+
+[data-theme='dark'] .certificate {
+  background: #0A0A0A;
+  color: #F5F5F5;
+}
+
+[data-theme='dark'] .certificate h2 {
+  color: var(--color-primary);
+}
+
+@keyframes campusai-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campusai-title-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campusai-card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campusai-result-in {
+  0% { opacity: 0; transform: translateY(8px); background: var(--color-primary-light); }
+  100% { opacity: 1; transform: translateY(0); background: var(--bg-surface); }
+}
+
+@keyframes campusai-message-left {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes campusai-message-right {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes campusai-row-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campusai-modal-in {
+  from { opacity: 0; transform: scale(.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes campusai-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes campusai-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes campusai-pulse {
+  50% { opacity: .55; }
+}
+
+@keyframes campusai-loading-line {
+  to { transform: translateX(125%); }
+}
+
+@keyframes campusai-gauge-in {
+  from { opacity: .3; transform: scale(.92) rotate(-20deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes campusai-toast-countdown {
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* === About page: mission/vision + team === */
+.mission-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.team-card {
+  text-align: center;
+}
+
+.team-avatar {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  transition: transform .2s ease-out;
+}
+
+.team-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.team-role {
+  color: var(--text-secondary);
+  font-size: .85rem;
+  margin-top: 2px;
+}
+
+.team-card {
+  transition: transform .2s ease-out, box-shadow .2s ease-out, border-color .2s ease-out;
+}
+
+.team-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-primary);
+}
+
+.team-card:hover .team-avatar {
+  transform: scale(1.08);
+}
+
+.mission-grid .card {
+  transition: transform .2s ease-out, box-shadow .2s ease-out, border-color .2s ease-out;
+}
+
+.mission-grid .card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-primary);
+}
+
+.public-nav .btn-ghost.active {
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+/* === About page: tech & algorithms table === */
+.tech-table th,
+.tech-table td {
+  white-space: normal;
+}
+
+.tech-table td:first-child {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tech-stack-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.tech-stack-card ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+}
+
+.tech-stack-card li {
+  margin: 4px 0;
+}
+
+.tech-stack-card {
+  transition: transform .2s ease-out, box-shadow .2s ease-out, border-color .2s ease-out;
+}
+
+.tech-stack-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-primary);
+}
+
+.tech-stack-card:hover .metric-icon {
+  transform: scale(1.1);
+}
+
+@media (max-width: 880px) {
+  .tech-stack-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 880px) {
+  .mission-grid,
+  .team-grid {
+    grid-template-columns: 1fr;
+  }
+}
