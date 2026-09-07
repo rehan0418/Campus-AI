@@ -51,7 +51,7 @@ body {
   margin: 0;
   background: var(--bg-page);
   color: var(--text-primary);
-  font: 400 16px/1.6 Inter, Arial, sans-serif;
+  font: 400 16px/1.7 'Plus Jakarta Sans', Arial, sans-serif;
 }
 
 button,
@@ -88,7 +88,7 @@ a {
 }
 
 .brand {
-  font: 700 20px Lexend;
+  font: 700 21px Sora, Lexend, sans-serif;
   display: flex;
   gap: 9px;
   align-items: center;
@@ -146,7 +146,7 @@ a {
 h1,
 h2,
 h3 {
-  font-family: Lexend;
+  font-family: Sora, Lexend, sans-serif;
   margin: 0;
   line-height: 1.2;
   letter-spacing: -.02em;
@@ -266,7 +266,6 @@ h3 {
   border-color: var(--color-primary);
 }
 
-.feature-card i,
 .metric-icon {
   display: grid;
   place-items: center;
@@ -279,7 +278,12 @@ h3 {
   transition: transform .2s ease-out;
 }
 
-.feature-card:hover i,
+.metric-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.feature-card:hover .metric-icon,
 .metric:hover .metric-icon {
   transform: scale(1.1);
 }
@@ -418,7 +422,7 @@ h3 {
 }
 
 .metric-value {
-  font: 700 30px Lexend;
+  font: 700 30px Sora, Lexend, sans-serif;
   margin-top: 4px;
 }
 
@@ -483,6 +487,10 @@ textarea:focus {
 .range-row input {
   padding: 0;
   border: 0;
+  accent-color: var(--color-primary);
+}
+
+input[type="range"] {
   accent-color: var(--color-primary);
 }
 
@@ -566,7 +574,7 @@ textarea:focus {
 .gauge strong {
   grid-area: 1 / 1;
   z-index: 1;
-  font: 700 27px Lexend;
+  font: 700 27px Sora, Lexend, sans-serif;
 }
 
 .table-wrap {
@@ -626,7 +634,7 @@ tr:hover td {
 }
 
 .chat {
-  height: 550px;
+  height: 620px;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -645,27 +653,31 @@ tr:hover td {
 }
 
 .message {
-  max-width: 76%;
-  padding: 12px 15px;
+  max-width: 100%;
+  padding: 12px 16px;
   border-radius: 16px;
-  margin: 10px 0;
   white-space: pre-line;
   font-size: .92rem;
+  line-height: 1.5;
+  box-shadow: var(--shadow-sm);
 }
 
 .message.bot {
   background: var(--bg-surface-alt);
   border: 1px solid var(--border-subtle);
+  border-radius: 4px 16px 16px 16px;
 }
 
 .message.me {
-  background: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
   color: #fff;
-  margin-left: auto;
+  font-weight: 500;
+  border-radius: 16px 16px 4px 16px;
 }
 
 .chat-form {
   display: flex;
+  align-items: center;
   gap: 10px;
   padding: 14px;
   border-top: 1px solid var(--border-subtle);
@@ -673,6 +685,27 @@ tr:hover td {
 
 .chat-form input {
   flex: 1;
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: var(--bg-surface-alt);
+}
+
+.chat-form input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.chat-form button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.chat-form button svg {
+  width: 18px;
+  height: 18px;
 }
 
 .dropzone {

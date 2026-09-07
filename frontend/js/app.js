@@ -1781,6 +1781,88 @@ function icon(name) {
 }
 function render() {
   lucide.createIcons();
+  initReveals();
+  initTilt();
+}
+
+/* === Scroll-triggered reveal animations (slide up/down/left/right/zoom/fade) === */
+function initReveals(root = document) {
+  let els = root.querySelectorAll(".reveal:not(.in-view)");
+  if (!els.length) return;
+  if (!window.__campusaiRevealObserver) {
+    window.__campusaiRevealObserver = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in-view");
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -60px 0px" },
+    );
+  }
+  els.forEach((el) => window.__campusaiRevealObserver.observe(el));
+}
+
+/* === 3D pointer-tilt for feature/role/why/step/team/tech cards ===
+   Rotates the card toward the cursor in real 3D (perspective + rotateX/Y)
+   with a light-glare highlight that tracks the pointer. === */
+function initTilt(root = document) {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches)
+    return;
+
+  const selector =
+    ".feature-card, .role-card, .why-card, .step-card, .team-card, .tech-stack-card";
+
+  root.querySelectorAll(selector).forEach((el) => {
+    if (el.dataset.tiltReady) return;
+    el.dataset.tiltReady = "true";
+
+    // The card's mount-in animation (slide/zoom) holds the `transform`
+    // property until it finishes; free it up afterwards so the 3D tilt
+    // transform can take over.
+    const settle = () => {
+      el.style.animation = "none";
+    };
+    el.addEventListener("animationend", settle, { once: true });
+    setTimeout(settle, 900);
+
+    el.addEventListener("pointermove", (event) => {
+      const rect = el.getBoundingClientRect();
+      const px = (event.clientX - rect.left) / rect.width;
+      const py = (event.clientY - rect.top) / rect.height;
+      const rotateY = (px - 0.5) * 16;
+      const rotateX = (0.5 - py) * 16;
+
+      el.classList.add("tilting");
+      el.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+      el.style.setProperty("--mx", `${px * 100}%`);
+      el.style.setProperty("--my", `${py * 100}%`);
+    });
+
+    el.addEventListener("pointerleave", () => {
+      el.classList.remove("tilting");
+      el.style.transform =
+        "perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)";
+    });
+  });
+}
+
+/* === Top progress bar shown on every route/page load === */
+function showRouteLoader() {
+  let el = document.getElementById("routeLoader");
+  if (!el) return;
+  el.classList.remove("done");
+  void el.offsetWidth;
+  el.classList.add("active");
+}
+function hideRouteLoader() {
+  let el = document.getElementById("routeLoader");
+  if (!el) return;
+  el.classList.add("done");
+  setTimeout(() => el.classList.remove("active", "done"), 300);
 }
 function pct(v) {
   return Math.round(Number(v || 0));
@@ -1903,50 +1985,399 @@ function shell(page, title, content) {
   charts = [];
   let groups = nav[user.role] || [];
   app.innerHTML = `<div class="shell"><aside class="sidebar" id="sidebar"><a href="#/dashboard" class="brand">${icon("graduation-cap")} CampusAI</a><nav>${groups.map((g) => `<div class="nav-label">${g[0]}</div>${g[1].map((n) => `<a class="nav-item ${page === n[0] ? "active" : ""}" href="#/${n[0]}">${icon(n[2])}<span>${n[1]}</span></a>`).join("")}`).join("")}</nav><div class="side-footer"><div class="user-chip"><span class="avatar">${esc(user.name[0])}</span><span><strong>${esc(user.name)}</strong><br><small>${esc(user.role)}</small></span></div><div class="actions" style="justify-content:space-between;margin-top:10px"><button class="btn btn-ghost" id="theme">${icon("moon")}</button><button class="btn btn-ghost" id="logout">${icon("log-out")}</button></div></div></aside><main class="main"><header class="topbar"><div><button class="btn btn-ghost mobile-menu" id="menu">${icon("menu")}</button><h1 style="font-size:1.8rem">${title}</h1><p>CampusAI / ${title}</p></div><span class="pill">${icon("bell")} Ready</span></header><section class="content">${content}</section></main></div>`;
-  $("#logout").onclick = logout;
+  $("#logout").onclick = async (e) => {
+    let btn = e.currentTarget;
+    btn.classList.add("is-loading");
+    btn.disabled = true;
+    try {
+      await logout();
+    } catch (err) {
+      toast(err.message, "error");
+      btn.classList.remove("is-loading");
+      btn.disabled = false;
+    }
+  };
   $("#theme").onclick = toggleTheme;
   let m = $("#menu");
   if (m) m.onclick = () => $("#sidebar").classList.toggle("open");
   render();
 }
 
-/* === Shared public nav for landing / about / services === */
+/* === Shared public nav / footer for landing / about / services === */
+const publicLinks = [
+  ["", "Home"],
+  ["services", "Services"],
+  ["about", "About Us"],
+];
+
 function publicNav(active) {
-  return `<nav class="public-nav">
+  return `<nav class="public-nav" id="publicNav">
     <a href="#/" class="brand">${icon("graduation-cap")} CampusAI</a>
+    <div class="nav-links">${publicLinks
+      .map(
+        ([href, label]) =>
+          `<a class="nav-link ${active === href ? "active" : ""}" href="#/${href}">${label}</a>`,
+      )
+      .join("")}</div>
     <div class="actions">
-      <a class="btn btn-ghost ${active === "about" ? "active" : ""}" href="#/about">About Us</a>
-      <a class="btn btn-ghost ${active === "services" ? "active" : ""}" href="#/services">Services</a>
-      <button class="btn btn-ghost" id="theme">${icon("moon")}</button>
-      <a class="btn btn-secondary" href="#/login">Sign in</a>
+      <button class="btn btn-ghost" id="theme" aria-label="Toggle theme">${icon("moon")}</button>
+      <a class="btn btn-secondary nav-signin" href="#/login">Sign in</a>
+      <a class="btn btn-primary nav-cta" href="#/register">Get started ${icon("arrow-right")}</a>
+      <button class="btn btn-ghost nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">${icon("menu")}</button>
     </div>
+    <div class="nav-drawer" id="navDrawer">${publicLinks
+      .map(
+        ([href, label]) =>
+          `<a class="nav-drawer-link ${active === href ? "active" : ""}" href="#/${href}">${label}</a>`,
+      )
+      .join(
+        "",
+      )}<a class="btn btn-secondary" href="#/login">Sign in</a><a class="btn btn-primary" href="#/register">Get started ${icon("arrow-right")}</a></div>
   </nav>`;
 }
 
+function publicFooter() {
+  const year = new Date().getFullYear();
+  const cols = [
+    [
+      "Product",
+      [
+        ["#/services", "Services"],
+        ["#/about", "About Us"],
+        ["#/register", "Create account"],
+        ["#/login", "Sign in"],
+      ],
+    ],
+    [
+      "Platform",
+      [
+        ["#/services", "Placement prediction"],
+        ["#/services", "AI mock interviews"],
+        ["#/services", "Resume analyzer"],
+        ["#/services", "Aptitude practice"],
+      ],
+    ],
+    [
+      "Get started",
+      [
+        ["#/register", "For students"],
+        ["#/register", "For faculty"],
+        ["#/register", "For admins"],
+      ],
+    ],
+  ];
+  return `<footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#/" class="brand">${icon("graduation-cap")} CampusAI</a>
+        <p>Your career command center — turning academic profile, skill development and practice into a clear, focused placement plan.</p>
+      </div>
+      <div class="footer-cols">${cols
+        .map(
+          ([title, links]) =>
+            `<div class="footer-col"><h4>${title}</h4>${links.map(([href, label]) => `<a href="${href}">${label}</a>`).join("")}</div>`,
+        )
+        .join("")}</div>
+    </div>
+    <div class="footer-bottom">
+      <p>© ${year} CampusAI. Built by Rehan Urunkar &amp; Ganpat Jadhav.</p>
+      <p class="muted">Placement prediction, practice and progress tracking — under one roof.</p>
+    </div>
+  </footer>`;
+}
+
+/* === Small helpers shared by the public marketing pages === */
+function wirePublicNav() {
+  let t = $("#theme");
+  if (t) t.onclick = toggleTheme;
+  let nt = $("#navToggle"),
+    nd = $("#navDrawer");
+  if (nt && nd)
+    nt.onclick = () => {
+      let open = nd.classList.toggle("open");
+      nt.classList.toggle("active", open);
+      nt.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+  window.onscroll = () => {
+    let pn = $("#publicNav");
+    if (pn) pn.classList.toggle("scrolled", window.scrollY > 8);
+  };
+  window.onscroll();
+}
+
+function wireFaq() {
+  document.querySelectorAll(".faq-q").forEach((btn) => {
+    btn.onclick = () => btn.parentElement.classList.toggle("open");
+  });
+}
+
+/* === Ambient 3D cubes floating in the hero (pure CSS 3D transforms) === */
+function hero3d() {
+  const cube = (cls) =>
+    `<div class="cube3d ${cls}"><div class="cube3d-face front"></div><div class="cube3d-face back"></div><div class="cube3d-face right"></div><div class="cube3d-face left"></div><div class="cube3d-face top"></div><div class="cube3d-face bottom"></div></div>`;
+  return `<div class="hero-3d" aria-hidden="true">${cube("cube3d-a")}${cube("cube3d-b")}${cube("cube3d-c")}</div>`;
+}
+
+/* === Developer spotlight modal (about page team cards) === */
+function teamModal(name, photo) {
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `
+    <div class="modal-backdrop" id="teamModal">
+      <section class="card modal team-modal" role="dialog" aria-modal="true" aria-label="${esc(name)}">
+        <button class="btn btn-ghost team-modal-close" id="closeTeamModal" aria-label="Close">${icon("x")}</button>
+        <div class="team-modal-avatar"><img src="${photo}" alt="${esc(name)}"></div>
+        <h2>${esc(name)}</h2>
+        <p class="team-role muted">Developer</p>
+      </section>
+    </div>
+  `,
+  );
+
+  const modal = $("#teamModal");
+  const onKey = (event) => {
+    if (event.key === "Escape") close();
+  };
+  const close = () => {
+    modal.remove();
+    document.removeEventListener("keydown", onKey);
+  };
+
+  $("#closeTeamModal").onclick = close;
+  modal.onclick = (event) => {
+    if (event.target === modal) close();
+  };
+  document.addEventListener("keydown", onKey);
+
+  render();
+}
+
 function landing() {
-  app.innerHTML = `<div class="landing">${publicNav("")}<section class="hero"><div class="hero-inner"><span class="eyebrow">Your career command center</span><h1>Move from campus to career with clarity.</h1><p>CampusAI turns your academic profile, skill development and practice into a focused placement plan.</p><div class="actions"><a class="btn btn-primary" href="#/register">Build your roadmap ${icon("arrow-right")}</a><a class="btn btn-secondary" href="#/login">I already have an account</a></div></div></section><section class="feature-wrap"><div class="feature-grid">${[
+  const highlights = [
     [
       "target",
-      "Know your readiness",
-      "Placement predictions that make the next step clear.",
+      "Placement prediction",
+      "ML-driven readiness score and placement probability, updated as your profile grows.",
     ],
     [
       "sparkles",
-      "Close the right gaps",
-      "Priority recommendations based on your profile.",
+      "Skill gap analysis",
+      "Priority recommendations that show exactly what to work on next.",
     ],
     [
-      "chart-no-axes-combined",
-      "Show your progress",
-      "Track practice, scores and career momentum.",
+      "briefcase",
+      "Career recommendation",
+      "Roles matched to your strongest skills and interests.",
     ],
-  ]
-    .map(
-      (x) =>
-        `<article class="card feature-card">${icon(x[0])}<h3>${x[1]}</h3><p>${x[2]}</p></article>`,
-    )
-    .join("")}</div></section></div>`;
-  $("#theme").onclick = toggleTheme;
+    [
+      "messages-square",
+      "AI mock interviews",
+      "Track-specific practice questions with instant, actionable feedback.",
+    ],
+    [
+      "file-search",
+      "Resume analyzer",
+      "Upload a PDF resume and get a skill and gap breakdown in seconds.",
+    ],
+    [
+      "map",
+      "Placement roadmap",
+      "A week-by-week plan built around your weakest areas.",
+    ],
+  ];
+
+  const steps = [
+    [
+      "user-plus",
+      "Create your profile",
+      "Sign up and tell CampusAI about your branch, CGPA and skills.",
+    ],
+    [
+      "radar",
+      "Get your readiness score",
+      "An instant placement prediction plus a prioritized skill-gap list.",
+    ],
+    [
+      "dumbbell",
+      "Practice with purpose",
+      "Mock interviews, aptitude tests and a resume review sharpen you up.",
+    ],
+    [
+      "trending-up",
+      "Track your momentum",
+      "Watch your score climb on the leaderboard and your roadmap.",
+    ],
+  ];
+
+  const roles = [
+    [
+      "graduation-cap",
+      "Students",
+      "Predictions, mock interviews, resume analysis, aptitude practice and a personal roadmap — all in one dashboard.",
+      "#/register",
+      "Get started as a student",
+    ],
+    [
+      "presentation",
+      "Faculty",
+      "A live view of student progress, interview performance and chat activity across your class.",
+      "#/register",
+      "Get started as faculty",
+    ],
+    [
+      "shield-check",
+      "Admins",
+      "Manage users, monitor platform-wide analytics and export placement reports.",
+      "#/register",
+      "Get started as admin",
+    ],
+  ];
+
+  const stats = [
+    ["18+", "AI-powered modules"],
+    ["10", "ML & rule-based engines"],
+    ["3", "Role-based dashboards"],
+    ["100%", "Campus-to-career coverage"],
+  ];
+
+  const why = [
+    [
+      "shield-check",
+      "Built on real signals",
+      "Predictions and recommendations are grounded in your actual academic and practice data, not guesswork.",
+    ],
+    [
+      "gauge",
+      "Actionable, not just numbers",
+      "Every score comes with a clear next step — a skill to close, a topic to revise, an interview to try.",
+    ],
+    [
+      "layers",
+      "One place for everything",
+      "Predictions, practice, resume review and progress tracking live under a single roof instead of five different tools.",
+    ],
+  ];
+
+  const faqs = [
+    [
+      "Who is CampusAI for?",
+      "Students preparing for placements, faculty tracking student readiness, and admins managing the whole placement pipeline.",
+    ],
+    [
+      "Is there a cost to use it?",
+      "CampusAI is a campus placement tool built to run on your own institution's deployment.",
+    ],
+    [
+      "How is my placement probability calculated?",
+      "A machine-learning classification model trained on academic and skill data — see exactly which factors go into it on the About page.",
+    ],
+    [
+      "Can faculty see individual student progress?",
+      "Yes — the faculty dashboard shows student progress, interview performance and chat activity for guidance and mentoring.",
+    ],
+  ];
+
+  app.innerHTML = `<div class="landing">
+    ${publicNav("")}
+    <section class="hero">
+      ${hero3d()}
+      <div class="hero-inner">
+        <span class="eyebrow">Your career command center</span>
+        <h1>Move from campus to career with clarity.</h1>
+        <p>CampusAI turns your academic profile, skill development and practice into a focused, data-driven placement plan — so you always know your next step.</p>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="#/register">Build your roadmap ${icon("arrow-right")}</a>
+          <a class="btn btn-secondary btn-lg" href="#/login">I already have an account</a>
+        </div>
+        <div class="hero-trust">${icon("check-circle-2")} Built for your campus &nbsp;•&nbsp; ${icon("check-circle-2")} No credit card &nbsp;•&nbsp; ${icon("check-circle-2")} Set up in minutes</div>
+      </div>
+    </section>
+
+    <section class="feature-wrap">
+      <div class="feature-grid">${highlights
+        .map(
+          (x) =>
+            `<article class="card feature-card"><div class="metric-icon">${icon(x[0])}</div><h3>${x[1]}</h3><p>${x[2]}</p></article>`,
+        )
+        .join("")}</div>
+    </section>
+
+    <section class="section-band">
+      <div class="section-inner">
+        <span class="eyebrow reveal reveal-fade">How it works</span>
+        <h2 class="reveal reveal-up">Four steps to placement-ready.</h2>
+        <div class="steps-row">${steps
+          .map(
+            (s, i) =>
+              `<article class="card step-card reveal ${i % 2 ? "reveal-right" : "reveal-left"}" style="--rd:${i * 70}ms"><span class="step-num">0${i + 1}</span><div class="metric-icon">${icon(s[0])}</div><h3>${s[1]}</h3><p>${s[2]}</p></article>`,
+          )
+          .join("")}</div>
+      </div>
+    </section>
+
+    <section class="section-band alt">
+      <div class="section-inner">
+        <span class="eyebrow reveal reveal-fade">Built for every role</span>
+        <h2 class="reveal reveal-up">One platform, three points of view.</h2>
+        <div class="roles-grid">${roles
+          .map(
+            (r, i) =>
+              `<article class="card role-card reveal reveal-zoom" style="--rd:${i * 90}ms"><div class="metric-icon">${icon(r[0])}</div><h3>${r[1]}</h3><p>${r[2]}</p><a class="btn btn-secondary" href="${r[3]}">${r[4]} ${icon("arrow-right")}</a></article>`,
+          )
+          .join("")}</div>
+      </div>
+    </section>
+
+    <section class="stats-band">
+      <div class="section-inner stats-grid">${stats
+        .map(
+          (s, i) =>
+            `<div class="stat-card reveal reveal-up" style="--rd:${i * 80}ms"><strong>${s[0]}</strong><span>${s[1]}</span></div>`,
+        )
+        .join("")}</div>
+    </section>
+
+    <section class="section-band">
+      <div class="section-inner">
+        <span class="eyebrow reveal reveal-fade">Why CampusAI</span>
+        <h2 class="reveal reveal-up">Guidance you can actually act on.</h2>
+        <div class="why-grid">${why
+          .map(
+            (w, i) =>
+              `<article class="card why-card reveal ${i === 1 ? "reveal-down" : "reveal-up"}" style="--rd:${i * 80}ms"><div class="metric-icon">${icon(w[0])}</div><h3>${w[1]}</h3><p>${w[2]}</p></article>`,
+          )
+          .join("")}</div>
+      </div>
+    </section>
+
+    <section class="section-band alt">
+      <div class="section-inner narrow">
+        <span class="eyebrow reveal reveal-fade">FAQ</span>
+        <h2 class="reveal reveal-up">Good to know.</h2>
+        <div class="faq-list">${faqs
+          .map(
+            (f, i) =>
+              `<div class="faq-item reveal reveal-up" style="--rd:${i * 60}ms"><button class="faq-q">${f[0]} <span>${icon("chevron-down")}</span></button><div class="faq-a"><p>${f[1]}</p></div></div>`,
+          )
+          .join("")}</div>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div class="cta-inner reveal reveal-zoom">
+        <h2>Ready to build your placement roadmap?</h2>
+        <p>Create your free profile and get your first readiness score in minutes.</p>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="#/register">Create your account ${icon("arrow-right")}</a>
+          <a class="btn btn-secondary btn-lg" href="#/services">Explore all features</a>
+        </div>
+      </div>
+    </section>
+
+    ${publicFooter()}
+  </div>`;
+  wirePublicNav();
+  wireFaq();
   render();
 }
 
@@ -1954,7 +2385,6 @@ function landing() {
 function about() {
   const team = [
     ["Rehan Urunkar", "/images/rehan.png"],
-    ["Chinmay Mali", "/images/chinmay.png"],
     ["Ganpat Jadhav", "/images/ganapat.png"],
   ];
 
@@ -1983,6 +2413,7 @@ function about() {
   app.innerHTML = `<div class="landing">
     ${publicNav("about")}
     <section class="hero" style="padding-bottom:60px">
+      ${hero3d()}
       <div class="hero-inner">
         <span class="eyebrow">About CampusAI</span>
         <h1>Built by students, for students.</h1>
@@ -2049,8 +2480,22 @@ function about() {
         </div>
       </div>
     </section>
+    ${publicFooter()}
   </div>`;
-  $("#theme").onclick = toggleTheme;
+  wirePublicNav();
+  $$(".team-card").forEach((card, index) => {
+    const [name, photo] = team[index];
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `View ${name}`);
+    card.onclick = () => teamModal(name, photo);
+    card.onkeydown = (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        card.click();
+      }
+    };
+  });
   render();
 }
 
@@ -2079,6 +2524,7 @@ function services() {
   app.innerHTML = `<div class="landing">
     ${publicNav("services")}
     <section class="hero" style="padding-bottom:60px">
+      ${hero3d()}
       <div class="hero-inner">
         <span class="eyebrow">What we offer</span>
         <h1>Everything you need to get placement ready.</h1>
@@ -2090,22 +2536,43 @@ function services() {
         ${items
           .map(
             ([ic, title, desc]) =>
-              `<article class="card feature-card">${icon(ic)}<h3>${title}</h3><p>${desc}</p></article>`,
+              `<article class="card feature-card"><div class="metric-icon">${icon(ic)}</div><h3>${title}</h3><p>${desc}</p></article>`,
           )
           .join("")}
       </div>
     </section>
+    ${publicFooter()}
   </div>`;
-  $("#theme").onclick = toggleTheme;
+  wirePublicNav();
   render();
 }
 
 function authPage(type) {
   let register = type === "register";
-  app.innerHTML = `<div class="landing"><nav class="public-nav"><a href="#/" class="brand">${icon("graduation-cap")} CampusAI</a><button class="btn btn-ghost" id="theme">${icon("moon")}</button></nav><section style="padding:40px 20px"><form class="card" id="authForm" style="max-width:420px;margin:auto"><span class="eyebrow">${register ? "Get started" : "Welcome back"}</span><h1 style="font-size:2rem;margin-top:8px">${register ? "Create your account" : "Sign in to CampusAI"}</h1><p class="muted">${register ? "Your personalized placement journey starts here." : "Pick up right where your career work left off."}</p>${register ? `<div class="field"><label for="name">Full name</label><input id="name" required></div>` : ""}<div class="field" style="margin-top:14px"><label for="email">Email</label><input id="email" type="email" required></div><div class="field" style="margin-top:14px"><label for="password">Password</label><input id="password" type="password" required></div>${register ? `<div class="field" style="margin-top:14px"><label for="role">I am a</label><select id="role"><option value="student">Student</option><option value="faculty">Faculty</option><option value="admin">Admin</option></select></div>` : ""}<button class="btn btn-primary" style="width:100%;margin-top:22px">${register ? "Create account" : "Sign in"} ${icon("arrow-right")}</button><p class="muted" style="text-align:center">${register ? 'Already registered? <a href="#/login" style="color:var(--color-primary)">Sign in</a>' : 'New to CampusAI? <a href="#/register" style="color:var(--color-primary)">Create an account</a>'}</p></form></section></div>`;
-  $("#theme").onclick = toggleTheme;
+  const year = new Date().getFullYear();
+  app.innerHTML = `<div class="landing auth-landing">
+    ${publicNav("")}
+    <section class="auth-section">
+      <form class="card auth-card" id="authForm">
+        <span class="eyebrow">${register ? "Get started" : "Welcome back"}</span>
+        <h1 style="font-size:2rem;margin-top:8px">${register ? "Create your account" : "Sign in to CampusAI"}</h1>
+        <p class="muted">${register ? "Your personalized placement journey starts here." : "Pick up right where your career work left off."}</p>
+        ${register ? `<div class="field"><label for="name">Full name</label><input id="name" required></div>` : ""}
+        <div class="field" style="margin-top:14px"><label for="email">Email</label><input id="email" type="email" required></div>
+        <div class="field" style="margin-top:14px"><label for="password">Password</label><input id="password" type="password" required></div>
+        ${register ? `<div class="field" style="margin-top:14px"><label for="role">I am a</label><select id="role"><option value="student">Student</option><option value="faculty">Faculty</option><option value="admin">Admin</option></select></div>` : ""}
+        <button class="btn btn-primary btn-lg" id="authSubmit" style="width:100%;margin-top:22px">${register ? "Create account" : "Sign in"} ${icon("arrow-right")}</button>
+        <p class="muted" style="text-align:center">${register ? 'Already registered? <a href="#/login" style="color:var(--color-primary)">Sign in</a>' : 'New to CampusAI? <a href="#/register" style="color:var(--color-primary)">Create an account</a>'}</p>
+      </form>
+      <p class="auth-footnote">© ${year} CampusAI — built for your placement journey.</p>
+    </section>
+  </div>`;
+  wirePublicNav();
   $("#authForm").onsubmit = async (e) => {
     e.preventDefault();
+    let btn = $("#authSubmit");
+    btn.classList.add("is-loading");
+    btn.disabled = true;
     try {
       if (register) {
         await api("/auth/register", {
@@ -2138,6 +2605,9 @@ function authPage(type) {
       }
     } catch (e) {
       toast(e.message, "error");
+    } finally {
+      btn.classList.remove("is-loading");
+      btn.disabled = false;
     }
   };
   render();
@@ -2410,47 +2880,96 @@ function resume() {
     }
   };
 }
+function chatBubble(role, htmlContent) {
+  const isBot = role === "bot";
+  return `<div class="msg-row ${role}">${
+    isBot ? `<div class="msg-avatar bot-avatar">${icon("bot")}</div>` : ""
+  }<div class="message ${role}">${htmlContent}</div>${
+    isBot ? "" : `<div class="msg-avatar me-avatar">${icon("user")}</div>`
+  }</div>`;
+}
 async function chatbot() {
   let d = await api("/chatbot");
+  const suggestions = [
+    "Placement Tips",
+    "Resume Tips",
+    "Interview Tips",
+    "Skill Roadmap",
+  ];
   shell(
     "chatbot",
     "Career assistant",
-    `<article class="card chat"><div class="messages" id="messages"><div class="message bot">Hello! I'm your CampusAI Career Assistant. Ask about placements, resumes, interviews or skills.</div>${[
-      ...d.history,
-    ]
-      .reverse()
-      .map(
-        (x) =>
-          `<div class="message me">${esc(x.question)}</div><div class="message bot">${esc(x.answer)}</div>`,
-      )
-      .join(
-        "",
-      )}</div><form class="chat-form" id="chatForm"><input id="chatInput" placeholder="Ask about your career…" required><button class="btn btn-primary">${icon("send")}</button></form></article>`,
+    `<article class="card chat">
+      <div class="chat-header">
+        <div class="msg-avatar bot-avatar lg">${icon("bot")}</div>
+        <div>
+          <div class="chat-title">CampusAI Assistant</div>
+          <div class="chat-status"><span class="status-dot"></span>Online</div>
+        </div>
+      </div>
+      <div class="messages" id="messages">${chatBubble(
+        "bot",
+        "Hello! I'm your CampusAI Career Assistant. Ask about placements, resumes, interviews or skills.",
+      )}${[...d.history]
+        .reverse()
+        .map(
+          (x) =>
+            chatBubble("me", esc(x.question)) +
+            chatBubble("bot", esc(x.answer)),
+        )
+        .join("")}</div>
+      <div class="chat-suggestions" id="chatSuggestions">${suggestions
+        .map((s) => `<button type="button" class="chip-btn">${esc(s)}</button>`)
+        .join("")}</div>
+      <form class="chat-form" id="chatForm">
+        <input id="chatInput" placeholder="Ask about your career…" required autocomplete="off">
+        <button class="btn btn-primary" id="chatSend" aria-label="Send message">${icon("send")}</button>
+      </form>
+    </article>`,
   );
   let box = $("#messages");
   box.scrollTop = box.scrollHeight;
-  $("#chatForm").onsubmit = async (e) => {
-    e.preventDefault();
-    let q = $("#chatInput").value;
+
+  const sendMessage = async (q) => {
+    q = q.trim();
+    if (!q) return;
+    box.insertAdjacentHTML("beforeend", chatBubble("me", esc(q)));
     box.insertAdjacentHTML(
       "beforeend",
-      `<div class="message me">${esc(q)}</div><div class="message bot" id="typing">Thinking…</div>`,
+      `<div class="msg-row bot" id="typing"><div class="msg-avatar bot-avatar">${icon("bot")}</div><div class="message bot typing-bubble"><span class="typing-dots"><span></span><span></span><span></span></span></div></div>`,
     );
+    render();
     box.scrollTop = box.scrollHeight;
-    $("#chatInput").value = "";
+    const sendBtn = $("#chatSend");
+    sendBtn.disabled = true;
+    sendBtn.classList.add("is-sending");
     try {
       let r = await api("/chatbot", {
         method: "POST",
         body: JSON.stringify({ question: q }),
       });
-      $("#typing").outerHTML =
-        `<div class="message bot">${esc(r.answer)}</div>`;
+      $("#typing").outerHTML = chatBubble("bot", esc(r.answer));
+      render();
     } catch (e) {
-      $("#typing").remove();
+      $("#typing")?.remove();
       toast(e.message, "error");
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.classList.remove("is-sending");
     }
     box.scrollTop = box.scrollHeight;
   };
+
+  $("#chatForm").onsubmit = async (e) => {
+    e.preventDefault();
+    let q = $("#chatInput").value;
+    $("#chatInput").value = "";
+    await sendMessage(q);
+  };
+
+  $$(".chip-btn").forEach((btn) => {
+    btn.onclick = () => sendMessage(btn.textContent);
+  });
 }
 async function roadmap() {
   let d = await api("/roadmap");
@@ -2940,49 +3459,58 @@ const routes = {
   admin,
 };
 async function router() {
-  let page = location.hash.replace("#/", "") || "";
-  if (page === "about") {
-    about();
-    return;
-  }
-  if (page === "services") {
-    services();
-    return;
-  }
-  if (!user) {
-    try {
-      user = (await api("/auth/me")).user;
-    } catch {}
-  }
-  if (!user) {
-    return page === "register"
-      ? authPage("register")
-      : page === "login"
-        ? authPage("login")
-        : landing();
-  }
-  if (!page || page === "login" || page === "register")
-    page =
-      user.role === "student"
-        ? "dashboard"
-        : user.role === "faculty"
-          ? "faculty"
-          : "admin";
+  showRouteLoader();
   try {
-    if (!routes[page]) throw Error("Page not found");
-    await routes[page]();
-  } catch (e) {
-    shell(
-      page,
-      "Unable to load",
-      `<article class="card empty"><h3>Something needs attention</h3><p>${esc(e.message)}</p></article>`,
-    );
-    toast(e.message, "error");
+    let page = location.hash.replace("#/", "") || "";
+    if (page === "about") {
+      about();
+      return;
+    }
+    if (page === "services") {
+      services();
+      return;
+    }
+    if (!user) {
+      try {
+        user = (await api("/auth/me")).user;
+      } catch {}
+    }
+    if (!user) {
+      return page === "register"
+        ? authPage("register")
+        : page === "login"
+          ? authPage("login")
+          : landing();
+    }
+    if (!page || page === "login" || page === "register")
+      page =
+        user.role === "student"
+          ? "dashboard"
+          : user.role === "faculty"
+            ? "faculty"
+            : "admin";
+    try {
+      if (!routes[page]) throw Error("Page not found");
+      await routes[page]();
+    } catch (e) {
+      shell(
+        page,
+        "Unable to load",
+        `<article class="card empty"><h3>Something needs attention</h3><p>${esc(e.message)}</p></article>`,
+      );
+      toast(e.message, "error");
+    }
+  } finally {
+    hideRouteLoader();
   }
 }
 document.documentElement.dataset.theme = localStorage.theme || "dark";
 window.addEventListener("hashchange", router);
-router();
+// Deferred so this first call happens after the rest of the script (below)
+// has finished running — some helpers used deep in page functions are
+// upgraded further down the file, and a synchronous first call here would
+// run before that upgrade lands on a direct "#/about" or "#/services" load.
+setTimeout(router, 0);
 
 function titleCase(value) {
   const lowerCaseWords = new Set([
@@ -3092,14 +3620,25 @@ shell = function shell(page, title, content) {
               ${displayTitle}
             </p>
           </div>
-          <span class="pill">${icon("bell")} Ready</span>
         </header>
         <section class="content">${content}</section>
       </main>
     </div>
   `;
 
-  $("#logout").onclick = logout;
+  $("#logout").onclick = async (event) => {
+    const button = event.currentTarget;
+    button.classList.add("is-loading");
+    button.disabled = true;
+
+    try {
+      await logout();
+    } catch (error) {
+      toast(error.message, "error");
+      button.classList.remove("is-loading");
+      button.disabled = false;
+    }
+  };
   $("#theme").onclick = toggleTheme;
 
   const menu = $("#menu");
@@ -3132,14 +3671,13 @@ authPage = function authPage(type) {
     </div>
   `;
 
+  const year = new Date().getFullYear();
+
   app.innerHTML = `
-    <div class="landing">
-      <nav class="public-nav">
-        <a href="#/" class="brand">${icon("graduation-cap")} CampusAI</a>
-        <button class="btn btn-ghost" id="theme" aria-label="Toggle theme">${icon("moon")}</button>
-      </nav>
-      <section style="padding:40px 20px">
-        <form class="card" id="authForm" style="max-width:420px;margin:auto">
+    <div class="landing auth-landing">
+      ${publicNav("")}
+      <section class="auth-section">
+        <form class="card auth-card" id="authForm">
           <span class="eyebrow">${isRegister ? "Get Started" : "Welcome Back"}</span>
           <h1 style="font-size:2rem;margin-top:8px">
             ${isRegister ? "Create Your Account" : "Sign In to CampusAI"}
@@ -3171,7 +3709,7 @@ authPage = function authPage(type) {
               </button>
             </div>
           </div>
-          <button class="btn btn-primary" style="width:100%;margin-top:22px">
+          <button class="btn btn-primary btn-lg" id="authSubmit" style="width:100%;margin-top:22px">
             ${isRegister ? "Create Account" : "Sign In"}
             ${icon("arrow-right")}
           </button>
@@ -3183,11 +3721,13 @@ authPage = function authPage(type) {
             }
           </p>
         </form>
+        <p class="auth-footnote">© ${year} CampusAI — built for your placement journey.</p>
       </section>
+      ${publicFooter()}
     </div>
   `;
 
-  $("#theme").onclick = toggleTheme;
+  wirePublicNav();
 
   $$("[data-role]").forEach((button) => {
     button.onclick = () => {
@@ -3214,6 +3754,10 @@ authPage = function authPage(type) {
 
   $("#authForm").onsubmit = async (event) => {
     event.preventDefault();
+
+    const submitButton = $("#authSubmit");
+    submitButton.classList.add("is-loading");
+    submitButton.disabled = true;
 
     try {
       if (isRegister) {
@@ -3251,6 +3795,9 @@ authPage = function authPage(type) {
       location.hash = `#/${user.role === "student" ? "dashboard" : user.role === "faculty" ? "faculty" : "admin"}`;
     } catch (error) {
       toast(error.message, "error");
+    } finally {
+      submitButton.classList.remove("is-loading");
+      submitButton.disabled = false;
     }
   };
 
@@ -3478,6 +4025,8 @@ render = function render() {
   });
 
   animateMetrics();
+  initReveals();
+  initTilt();
   $("#appLoading")?.classList.add("is-hidden");
 };
 

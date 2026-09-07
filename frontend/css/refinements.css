@@ -58,7 +58,16 @@
 }
 
 .podium .card:first-child {
-  background: linear-gradient(145deg, var(--color-primary), var(--color-accent));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-primary) 82%, white),
+    color-mix(in srgb, var(--color-accent) 82%, white)
+  );
+}
+
+.podium .card:first-child .eyebrow,
+.podium .card:first-child .muted {
+  color: rgba(255, 255, 255, .82);
 }
 
 .certificate h2 {
@@ -202,7 +211,7 @@ button {
 
 .app-loading-mark {
   color: var(--text-primary);
-  font: 700 1.5rem Lexend, sans-serif;
+  font: 700 1.5rem Sora, Lexend, sans-serif;
   animation: campusai-pulse 1.2s ease-in-out infinite;
 }
 
@@ -236,25 +245,39 @@ button {
   animation: campusai-title-in .2s .09s ease-out both;
 }
 
-.grid > .card,
-.feature-grid > .card {
-  animation: campusai-card-in .25s ease-out both;
+/* === Card mount-in animation, cycling through slide up/down/left/right + zoom
+   so every grid of cards on every page animates in with visual variety === */
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > .card,
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > article {
+  animation: campusai-slide-up .4s ease-out both;
 }
 
-.grid > .card:nth-child(2),
-.feature-grid > .card:nth-child(2) {
-  animation-delay: .04s;
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > .card:nth-child(5n+2),
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > article:nth-child(5n+2) {
+  animation-name: campusai-slide-left;
 }
 
-.grid > .card:nth-child(3),
-.feature-grid > .card:nth-child(3) {
-  animation-delay: .08s;
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > .card:nth-child(5n+3),
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > article:nth-child(5n+3) {
+  animation-name: campusai-slide-right;
 }
 
-.grid > .card:nth-child(4),
-.feature-grid > .card:nth-child(4) {
-  animation-delay: .12s;
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > .card:nth-child(5n+4),
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > article:nth-child(5n+4) {
+  animation-name: campusai-slide-down;
 }
+
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > .card:nth-child(5n+5),
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > article:nth-child(5n+5) {
+  animation-name: campusai-zoom-in;
+}
+
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > :is(.card, article):nth-child(2) { animation-delay: .05s; }
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > :is(.card, article):nth-child(3) { animation-delay: .1s; }
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > :is(.card, article):nth-child(4) { animation-delay: .15s; }
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > :is(.card, article):nth-child(5) { animation-delay: .2s; }
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > :is(.card, article):nth-child(6) { animation-delay: .25s; }
+:is(.grid, .feature-grid, .mission-grid, .team-grid, .tech-stack-grid, .podium, .roles-grid, .why-grid, .steps-row) > :is(.card, article):nth-child(n+7) { animation-delay: .3s; }
 
 .btn:active {
   transform: translateY(0);
@@ -466,7 +489,8 @@ button {
 
 .team-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 380px));
+  justify-content: center;
   gap: 24px;
 }
 
@@ -497,13 +521,53 @@ button {
 }
 
 .team-card {
+  cursor: pointer;
   transition: transform .2s ease-out, box-shadow .2s ease-out, border-color .2s ease-out;
 }
 
-.team-card:hover {
+.team-card:hover,
+.team-card:focus-visible {
   transform: translateY(-4px);
   box-shadow: var(--shadow-md);
   border-color: var(--color-primary);
+}
+
+/* --- Developer spotlight modal --- */
+.team-modal {
+  width: min(360px, 100%);
+  position: relative;
+  text-align: center;
+  padding: 44px 32px 32px;
+}
+
+.team-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.team-modal-avatar {
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.team-modal-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.team-modal h2 {
+  font-size: 1.4rem;
+}
+
+.team-modal .team-role {
+  margin-top: 4px;
 }
 
 .team-card:hover .team-avatar {
@@ -576,5 +640,947 @@ button {
   .mission-grid,
   .team-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================================
+   Home / landing redesign: header, footer, sections, CTAs, loaders, reveals
+   ========================================================================= */
+
+/* --- Boot loader ring --- */
+.app-loading-ring {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid var(--border-subtle);
+  border-top-color: var(--color-primary);
+  animation: campusai-spin .8s linear infinite;
+}
+
+/* --- Top route-loader progress bar (shown on every page/route load) --- */
+.route-loader {
+  position: fixed;
+  z-index: 300;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 3px;
+  opacity: 0;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  box-shadow: 0 0 12px var(--color-primary);
+  transition: width .2s ease-out, opacity .15s ease-out;
+}
+
+.route-loader.active {
+  width: 78%;
+  opacity: 1;
+  transition: width 1.2s cubic-bezier(.2, .7, .2, 1), opacity .15s ease-out;
+}
+
+.route-loader.done {
+  width: 100%;
+  opacity: 0;
+  transition: width .25s ease-out, opacity .3s ease-out .2s;
+}
+
+/* --- Buttons --- */
+.btn-lg {
+  min-height: 52px;
+  padding: 13px 26px;
+  font-size: 1rem;
+  border-radius: var(--radius-md);
+}
+
+/* --- Sticky glass header --- */
+.public-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg-page) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid transparent;
+  transition: background .25s ease-out, border-color .25s ease-out, box-shadow .25s ease-out, padding .2s ease-out;
+}
+
+.public-nav.scrolled {
+  border-bottom-color: var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.public-nav .nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.nav-link {
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  position: relative;
+  padding: 6px 0;
+  transition: color .18s ease-out;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 100%;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-primary);
+  border-radius: 2px;
+  transition: right .22s ease-out;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: var(--text-primary);
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+  right: 0;
+}
+
+.nav-toggle {
+  display: none;
+}
+
+.nav-drawer {
+  display: none;
+}
+
+@media (max-width: 880px) {
+  .public-nav .nav-links,
+  .nav-signin,
+  .nav-cta {
+    display: none;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .nav-toggle.active {
+    color: var(--color-primary);
+    background: var(--color-primary-light);
+    border-radius: var(--radius-sm);
+  }
+
+  .nav-drawer {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 20px 20px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-8px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform .2s ease-out, opacity .2s ease-out, visibility .2s;
+  }
+
+  .nav-drawer.open {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .nav-drawer-link {
+    padding: 10px 4px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .nav-drawer-link.active {
+    color: var(--color-primary);
+  }
+
+  .nav-drawer .btn {
+    margin-top: 8px;
+    width: 100%;
+  }
+}
+
+/* --- Hero trust row --- */
+.hero-trust {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: .82rem;
+  color: var(--text-muted);
+  animation: campusai-slide-up .5s .36s ease-out both;
+}
+
+.hero-trust i {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  color: var(--color-primary);
+}
+
+/* --- Generic marketing section band --- */
+.section-band {
+  padding: 88px 24px;
+}
+
+.section-band.alt {
+  background: var(--bg-surface-alt);
+}
+
+.section-inner {
+  max-width: 1180px;
+  margin: auto;
+}
+
+.section-inner.narrow {
+  max-width: 760px;
+}
+
+.section-inner > .eyebrow {
+  display: block;
+  text-align: center;
+}
+
+.section-inner > h2 {
+  text-align: center;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  margin: 10px auto 44px;
+  max-width: 640px;
+}
+
+/* --- How it works: steps --- */
+.steps-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.step-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.step-num {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font: 700 1.6rem Sora, sans-serif;
+  color: var(--border-subtle);
+}
+
+/* --- Roles grid --- */
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  gap: 4px;
+}
+
+.role-card .btn {
+  margin-top: auto;
+}
+
+.role-card p {
+  margin-bottom: 18px;
+}
+
+/* --- Stats band --- */
+.stats-band {
+  padding: 56px 24px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  text-align: center;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #fff;
+}
+
+.stat-card strong {
+  font: 800 2.4rem Sora, sans-serif;
+}
+
+.stat-card span {
+  font-size: .85rem;
+  opacity: .9;
+}
+
+/* --- Why grid --- */
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+/* --- FAQ accordion --- */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.faq-q {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  background: transparent;
+  text-align: left;
+  font: 600 .98rem Sora, sans-serif;
+  color: var(--text-primary);
+}
+
+.faq-q span {
+  display: inline-flex;
+  transition: transform .25s ease-out;
+  color: var(--text-muted);
+}
+
+.faq-item.open .faq-q span {
+  transform: rotate(180deg);
+  color: var(--color-primary);
+}
+
+.faq-a {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .25s ease-out;
+}
+
+.faq-a p {
+  margin: 0;
+  padding: 0 20px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  min-height: 0;
+}
+
+.faq-item.open .faq-a {
+  grid-template-rows: 1fr;
+}
+
+.faq-item.open .faq-a p {
+  padding-bottom: 18px;
+}
+
+.faq-a > * {
+  overflow: hidden;
+}
+
+/* --- Final CTA banner --- */
+.cta-banner {
+  padding: 90px 24px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--color-primary) 22%, transparent), transparent 60%),
+    var(--bg-page);
+}
+
+.cta-inner {
+  max-width: 620px;
+  margin: auto;
+}
+
+.cta-inner h2 {
+  font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+}
+
+.cta-inner p {
+  color: var(--text-secondary);
+  margin: 16px 0 28px;
+  font-size: 1.05rem;
+}
+
+/* --- Footer --- */
+.site-footer {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  padding: 56px 24px 28px;
+}
+
+.footer-top {
+  max-width: 1180px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1.2fr 2fr;
+  gap: 48px;
+}
+
+.footer-brand p {
+  color: var(--text-secondary);
+  margin: 14px 0 0;
+  max-width: 320px;
+  font-size: .92rem;
+}
+
+.footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.footer-col h4 {
+  font: 700 .78rem Sora, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-muted);
+  margin: 0 0 14px;
+}
+
+.footer-col a {
+  display: block;
+  padding: 6px 0;
+  color: var(--text-secondary);
+  font-size: .92rem;
+  transition: color .15s ease-out, transform .15s ease-out;
+}
+
+.footer-col a:hover {
+  color: var(--color-primary);
+  transform: translateX(3px);
+}
+
+.footer-bottom {
+  max-width: 1180px;
+  margin: 44px auto 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: .82rem;
+  color: var(--text-muted);
+}
+
+.footer-bottom p {
+  margin: 0;
+}
+
+@media (max-width: 880px) {
+  .footer-top {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-cols {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .steps-row,
+  .roles-grid,
+  .why-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+  }
+
+  .section-band {
+    padding: 64px 20px;
+  }
+}
+
+/* --- Auth (login / register) pages --- */
+.auth-landing {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.auth-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+}
+
+.auth-card {
+  width: min(440px, 100%);
+}
+
+.auth-footnote {
+  margin-top: 28px;
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+
+/* =========================================================================
+   Scroll-reveal utility: elements enter with slide/fade/zoom as they
+   scroll into view (opt-in via .reveal + a direction modifier class)
+   ========================================================================= */
+.reveal {
+  opacity: 0;
+  transition: opacity .7s cubic-bezier(.2, .7, .2, 1), transform .7s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--rd, 0ms);
+}
+
+.reveal-up {
+  transform: translateY(36px);
+}
+
+.reveal-down {
+  transform: translateY(-36px);
+}
+
+.reveal-left {
+  transform: translateX(-46px);
+}
+
+.reveal-right {
+  transform: translateX(46px);
+}
+
+.reveal-zoom {
+  transform: scale(.88);
+}
+
+.reveal-fade {
+  transform: none;
+}
+
+.reveal.in-view {
+  opacity: 1;
+  transform: none;
+}
+
+/* =========================================================================
+   Card entrance keyframes (slide up/down/left/right + zoom + fade)
+   ========================================================================= */
+@keyframes campusai-slide-up {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campusai-slide-down {
+  from { opacity: 0; transform: translateY(-22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes campusai-slide-left {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes campusai-slide-right {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes campusai-zoom-in {
+  from { opacity: 0; transform: scale(.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes campusai-fade-only {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .route-loader {
+    display: none !important;
+  }
+}
+
+/* =========================================================================
+   3D components: pointer-tilt cards + ambient floating cubes in the hero
+   ========================================================================= */
+
+/* --- Perspective context for every card grid that tilts --- */
+:is(.feature-grid, .roles-grid, .why-grid, .steps-row, .team-grid, .tech-stack-grid) {
+  perspective: 1200px;
+}
+
+/* --- 3D pointer-tilt cards --- */
+:is(.feature-card, .role-card, .why-card, .step-card, .team-card, .tech-stack-card) {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease-out, border-color .3s ease-out;
+}
+
+:is(.feature-card, .role-card, .why-card, .step-card, .team-card, .tech-stack-card).tilting {
+  transition: transform .06s linear, box-shadow .3s ease-out, border-color .3s ease-out;
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-primary);
+  z-index: 2;
+}
+
+/* Lift the card's own content slightly off the tilted plane for real depth */
+.feature-card > .metric-icon,
+.feature-card > h3,
+.feature-card > p,
+.role-card > .metric-icon,
+.role-card > h3,
+.role-card > p,
+.role-card > .btn,
+.why-card > .metric-icon,
+.why-card > h3,
+.why-card > p,
+.step-card > .metric-icon,
+.step-card > h3,
+.step-card > p,
+.step-card > .step-num,
+.team-card > .team-avatar,
+.team-card > h3,
+.team-card > .team-role,
+.tech-stack-card > .metric-icon,
+.tech-stack-card > h3,
+.tech-stack-card > ul {
+  transform: translateZ(28px);
+}
+
+/* Glare highlight that tracks the pointer */
+:is(.feature-card, .role-card, .why-card, .step-card, .team-card, .tech-stack-card)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--mx) var(--my), color-mix(in srgb, #fff 30%, transparent), transparent 55%);
+  opacity: 0;
+  transition: opacity .25s ease-out;
+  pointer-events: none;
+}
+
+:is(.feature-card, .role-card, .why-card, .step-card, .team-card, .tech-stack-card).tilting::after {
+  opacity: 1;
+}
+
+@media (max-width: 880px), (hover: none), (pointer: coarse) {
+  :is(.feature-card, .role-card, .why-card, .step-card, .team-card, .tech-stack-card) {
+    transform-style: flat;
+  }
+}
+
+/* --- Ambient floating 3D cubes in the hero --- */
+.hero-3d {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  perspective: 900px;
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.cube3d {
+  position: absolute;
+  transform-style: preserve-3d;
+  animation: campusai-cube-float 16s ease-in-out infinite;
+  opacity: .5;
+}
+
+.cube3d-face {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.cube3d-a {
+  top: 14%;
+  left: 8%;
+  width: 58px;
+  height: 58px;
+  animation-duration: 19s;
+}
+
+.cube3d-a .cube3d-face { border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+.cube3d-a .front { transform: translateZ(29px); }
+.cube3d-a .back { transform: translateZ(-29px) rotateY(180deg); }
+.cube3d-a .right { transform: rotateY(90deg) translateZ(29px); }
+.cube3d-a .left { transform: rotateY(-90deg) translateZ(29px); }
+.cube3d-a .top { transform: rotateX(90deg) translateZ(29px); }
+.cube3d-a .bottom { transform: rotateX(-90deg) translateZ(29px); }
+
+.cube3d-b {
+  top: 60%;
+  left: 87%;
+  width: 38px;
+  height: 38px;
+  animation-duration: 13s;
+  animation-direction: reverse;
+}
+
+.cube3d-b .cube3d-face { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.cube3d-b .front { transform: translateZ(19px); }
+.cube3d-b .back { transform: translateZ(-19px) rotateY(180deg); }
+.cube3d-b .right { transform: rotateY(90deg) translateZ(19px); }
+.cube3d-b .left { transform: rotateY(-90deg) translateZ(19px); }
+.cube3d-b .top { transform: rotateX(90deg) translateZ(19px); }
+.cube3d-b .bottom { transform: rotateX(-90deg) translateZ(19px); }
+
+.cube3d-c {
+  top: 6%;
+  left: 80%;
+  width: 44px;
+  height: 44px;
+  animation-duration: 23s;
+}
+
+.cube3d-c .cube3d-face { border-color: color-mix(in srgb, var(--color-primary) 45%, transparent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.cube3d-c .front { transform: translateZ(22px); }
+.cube3d-c .back { transform: translateZ(-22px) rotateY(180deg); }
+.cube3d-c .right { transform: rotateY(90deg) translateZ(22px); }
+.cube3d-c .left { transform: rotateY(-90deg) translateZ(22px); }
+.cube3d-c .top { transform: rotateX(90deg) translateZ(22px); }
+.cube3d-c .bottom { transform: rotateX(-90deg) translateZ(22px); }
+
+@keyframes campusai-cube-float {
+  0% { transform: translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+  50% { transform: translateY(-22px) rotateX(180deg) rotateY(180deg) rotateZ(12deg); }
+  100% { transform: translateY(0) rotateX(360deg) rotateY(360deg) rotateZ(0deg); }
+}
+
+@media (max-width: 880px) {
+  .hero-3d {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.feature-card, .role-card, .why-card, .step-card, .team-card, .tech-stack-card) {
+    transition: none !important;
+  }
+
+  .cube3d {
+    animation: none !important;
+  }
+}
+
+/* === Career Assistant — professional chat UI === */
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.chat-title {
+  font-weight: 700;
+  font-size: .95rem;
+  font-family: Sora, Lexend, sans-serif;
+}
+
+.chat-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: campusai-status-pulse 2s infinite;
+}
+
+@keyframes campusai-status-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); }
+  70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+.msg-avatar {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.msg-avatar svg {
+  width: 16px;
+  height: 16px;
+}
+
+.msg-avatar.bot-avatar {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  color: #04120c;
+}
+
+.msg-avatar.me-avatar {
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.msg-avatar.lg {
+  flex-basis: 40px;
+  width: 40px;
+  height: 40px;
+}
+
+.msg-avatar.lg svg {
+  width: 20px;
+  height: 20px;
+}
+
+.msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 14px 0;
+  max-width: 78%;
+  animation: campusai-msg-in .28s ease-out both;
+}
+
+.msg-row.me {
+  flex-direction: row-reverse;
+  margin-left: auto;
+}
+
+@keyframes campusai-msg-in {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg-row {
+    animation: none !important;
+  }
+}
+
+.typing-bubble {
+  padding: 14px 18px;
+}
+
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  animation: campusai-typing-bounce 1s infinite ease-in-out both;
+}
+
+.typing-dots span:nth-child(2) { animation-delay: .15s; }
+.typing-dots span:nth-child(3) { animation-delay: .3s; }
+
+@keyframes campusai-typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: .4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.chat-suggestions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  overflow-x: auto;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  scrollbar-width: thin;
+}
+
+.chip-btn {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+  font-size: .78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: .15s ease-out;
+}
+
+.chip-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.chat-form button.is-sending {
+  color: transparent;
+  pointer-events: none;
+}
+
+.chat-form button.is-sending::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -8px 0 0 -8px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: campusai-spin .65s linear infinite;
+}
+
+@media (max-width: 640px) {
+  .msg-row {
+    max-width: 92%;
   }
 }
